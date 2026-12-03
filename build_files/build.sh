@@ -68,6 +68,29 @@ $KW --file /etc/xdg/kscreenlockerrc --group Greeter --group Wallpaper --group or
 # Paneles y widgets: se aplican una vez por usuario al iniciar sesion
 chmod 0755 /usr/libexec/quorzant-look
 
+### Tema de iconos y herramientas de terminal (repos oficiales de Fedora)
+dnf5 install -y papirus-icon-theme fastfetch cava
+$KW --file /etc/xdg/kdeglobals --group Icons --key Theme Papirus-Dark
+
+### Starship: no esta en Fedora -> release oficial del autor, version fija y SHA256 verificado
+STARSHIP_VERSION="v1.27.0"
+STARSHIP_SHA256="3b94758850901717eb36aa1b53f8492c1322506ec6d41273bc6151e79ed8e4a1"
+curl -fsSL -o /tmp/starship.tar.gz "https://github.com/starship/starship/releases/download/${STARSHIP_VERSION}/starship-x86_64-unknown-linux-gnu.tar.gz"
+echo "${STARSHIP_SHA256}  /tmp/starship.tar.gz" | sha256sum -c -
+tar -xzf /tmp/starship.tar.gz -C /usr/bin starship
+chmod 0755 /usr/bin/starship
+
+### Panel Colorizer (plasmoide, GPL-3.0): release oficial fijada y SHA256 verificado
+PCOL_VERSION="v8.2.0"
+PCOL_SHA256="631ede4029dca6cbdfe600fe4bb0f9e0620faf442ec0e377d315d66c4dceb893"
+curl -fsSL -o /tmp/panel-colorizer.plasmoid "https://github.com/luisbocanegra/plasma-panel-colorizer/releases/download/${PCOL_VERSION}/plasmoid-panel-colorizer-${PCOL_VERSION}.plasmoid"
+echo "${PCOL_SHA256}  /tmp/panel-colorizer.plasmoid" | sha256sum -c -
+kpackagetool6 --type Plasma/Applet --global --install /tmp/panel-colorizer.plasmoid
+
+### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
+mkdir -p /usr/share/doc/quorzant
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava firefox > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta

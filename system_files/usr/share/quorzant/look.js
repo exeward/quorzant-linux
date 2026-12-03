@@ -18,6 +18,7 @@ top.addWidget('org.kde.plasma.panelspacer');
 top.addWidget('org.kde.plasma.digitalclock');
 top.addWidget('org.kde.plasma.panelspacer');
 top.addWidget('org.kde.plasma.systemtray');
+top.addWidget('luisbocanegra.panel.colorizer');
 
 // Dock: flotante, centrado, ajustado a su contenido (sin reloj ni bandeja)
 var dock = new Panel;
