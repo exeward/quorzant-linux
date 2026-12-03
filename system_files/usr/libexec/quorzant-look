@@ -1,0 +1,19 @@
+#!/bin/bash
+# Quorzant Linux: aplica el look (paneles y widgets) una sola vez por usuario, al iniciar sesion.
+set -u
+
+MARK="${XDG_STATE_HOME:-$HOME/.local/state}/quorzant-look-done"
+[[ -e "$MARK" ]] && exit 0
+
+GD=(gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript)
+
+# Esperar a que plasmashell responda
+for _ in $(seq 1 60); do
+    "${GD[@]}" "1" >/dev/null 2>&1 && break
+    sleep 2
+done
+
+"${GD[@]}" "$(cat /usr/share/quorzant/look.js)" >/dev/null 2>&1 || exit 1
+
+mkdir -p "$(dirname "$MARK")"
+touch "$MARK"

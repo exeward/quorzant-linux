@@ -49,6 +49,25 @@ done
 # Falla el build si el layout de Fedora no quedo parcheado
 grep -q "usr/share/wallpapers/Quorzant" /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
 
+### Look Quorzant: valores por defecto del sistema (monocromo, vidrio, animaciones)
+KW="kwriteconfig6"
+$KW --file /etc/xdg/kdeglobals --group General --key ColorScheme BreezeDark
+$KW --file /etc/xdg/kdeglobals --group General --key AccentColor 190,190,190
+$KW --file /etc/xdg/kdeglobals --group General --key accentColorFromWallpaper false
+$KW --file /etc/xdg/kdeglobals --group KDE --key AnimationDurationFactor 0.6
+$KW --file /etc/xdg/kwinrc --group Plugins --key blurEnabled true
+$KW --file /etc/xdg/kwinrc --group Plugins --key magiclampEnabled true
+$KW --file /etc/xdg/kwinrc --group Effect-blurplugin --key BlurStrength 12
+$KW --file /etc/xdg/kwinrc --group Effect-blurplugin --key NoiseStrength 6
+$KW --file /etc/xdg/kwinrc --group Desktops --key Number 4
+$KW --file /etc/xdg/kwinrc --group Desktops --key Rows 1
+$KW --file /etc/xdg/konsolerc --group 'Desktop Entry' --key DefaultProfile Quorzant.profile
+# Pantalla de bloqueo con el fondo Quorzant
+$KW --file /etc/xdg/kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
+$KW --file /etc/xdg/kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/wallpapers/Quorzant
+# Paneles y widgets: se aplican una vez por usuario al iniciar sesion
+chmod 0755 /usr/libexec/quorzant-look
+
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
