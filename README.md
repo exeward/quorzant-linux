@@ -48,6 +48,6 @@ Con Secure Boot activado hay que enrolar la clave de Universal Blue (`ujust enro
 
 ### Limitaciones conocidas
 
-- **Konsole: Ctrl+C/V/A estilo Windows no se aplico.** Konsole no tiene "copiar si hay seleccion, si no interrumpir": reasignar Ctrl+C rompe la interrupcion (SIGINT) y Ctrl+A rompe el inicio de linea de readline. Siguen Ctrl+Shift+C y Ctrl+Shift+V.
+- **Terminal:** kitty es la predeterminada (Ctrl+C = copiar si hay seleccion o interrumpir, Ctrl+V = pegar). Konsole sigue instalada y conserva Ctrl+Shift+C/V: reasignar sus Ctrl+C/A romperia SIGINT y readline.
 - **Esquinas redondeadas en ventanas:** no aplicado. Opciones: efecto KWin "ShapeCorners" (KDE Store) o decoracion de ventana con esquinas redondeadas; hay que probarlo en Plasma 6.8 antes de adoptarlo.
 - Widgets de CPU/memoria y Panel Colorizer: incluidos pero sin verificar visualmente en una instalacion nueva.
