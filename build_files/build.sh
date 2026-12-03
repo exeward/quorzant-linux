@@ -91,6 +91,12 @@ kpackagetool6 --type Plasma/Applet --global --install /tmp/panel-colorizer.plasm
 mkdir -p /usr/share/doc/quorzant
 rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava firefox > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
+### Atajos estilo Windows (globales de KDE; Alt+Tab, Alt+F4, Meta+D, Meta+L y Meta+Izq/Der ya son los de KDE)
+$KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.dolphin.desktop --key _launch "Meta+E"
+$KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.plasma-systemmonitor.desktop --key _launch "Ctrl+Shift+Esc"
+$KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key RectangularRegionScreenShot "Meta+Shift+S"
+$KW --file /etc/xdg/kglobalshortcutsrc --group kwin --key Overview "Meta+Tab,Meta+W,Toggle Overview"
+
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
