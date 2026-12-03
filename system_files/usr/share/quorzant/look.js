@@ -31,7 +31,7 @@ dock.height = 56;
 dock.addWidget('org.kde.plasma.kickerdash');
 var tasks = dock.addWidget('org.kde.plasma.icontasks');
 tasks.currentConfigGroup = ['General'];
-tasks.writeConfig('launchers', 'applications:org.kde.konsole.desktop,preferred://filemanager,preferred://browser,applications:org.kde.discover.desktop,applications:systemsettings.desktop');
+tasks.writeConfig('launchers', 'applications:kitty.desktop,preferred://filemanager,preferred://browser,applications:org.kde.discover.desktop,applications:systemsettings.desktop');
 
 // Widgets de escritorio: reloj grande, musica, CPU y memoria
 var desk = desktopForScreen(0);

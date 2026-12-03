@@ -69,8 +69,14 @@ $KW --file /etc/xdg/kscreenlockerrc --group Greeter --group Wallpaper --group or
 chmod 0755 /usr/libexec/quorzant-look
 
 ### Tema de iconos y herramientas de terminal (repos oficiales de Fedora)
-dnf5 install -y papirus-icon-theme fastfetch cava
+dnf5 install -y papirus-icon-theme fastfetch cava kitty
 $KW --file /etc/xdg/kdeglobals --group Icons --key Theme Papirus-Dark
+
+### kitty como terminal predeterminada (Konsole sigue instalada); Ctrl+Alt+T abre kitty
+$KW --file /etc/xdg/kdeglobals --group General --key TerminalApplication kitty
+$KW --file /etc/xdg/kdeglobals --group General --key TerminalService kitty.desktop
+$KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.konsole.desktop --key _launch none
+$KW --file /etc/xdg/kglobalshortcutsrc --group services --group kitty.desktop --key _launch "Ctrl+Alt+T"
 
 ### Starship: no esta en Fedora -> release oficial del autor, version fija y SHA256 verificado
 STARSHIP_VERSION="v1.27.0"
@@ -89,7 +95,7 @@ kpackagetool6 --type Plasma/Applet --global --install /tmp/panel-colorizer.plasm
 
 ### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
 mkdir -p /usr/share/doc/quorzant
-rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava firefox > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
 ### Atajos estilo Windows (globales de KDE; Alt+Tab, Alt+F4, Meta+D, Meta+L y Meta+Izq/Der ya son los de KDE)
 $KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.dolphin.desktop --key _launch "Meta+E"
