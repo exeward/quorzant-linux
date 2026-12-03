@@ -1,0 +1,8 @@
+﻿{
+    "KPlugin": {
+        "Id": "QuorzantMono",
+        "Name": "Quorzant Mono",
+        "Authors": [{ "Name": "Quorzant" }],
+        "License": "Todos los derechos reservados"
+    }
+}

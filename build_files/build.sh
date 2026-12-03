@@ -39,15 +39,15 @@ gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 # (plasma-apply-wallpaperimage lo carga). Ahora el layout de primer inicio escribe la
 # configuracion del fondo de forma explicita para cada escritorio.
 while IFS= read -r f; do
-    sed -i 's|^Image=.*|Image=/usr/share/wallpapers/Quorzant|' "$f"
+    sed -i 's|^Image=.*|Image=/usr/share/wallpapers/QuorzantMono|' "$f"
 done < <(grep -rl '^Image=' /usr/share/plasma --include=defaults 2>/dev/null || true)
 
 for js in /usr/share/plasma/look-and-feel/*/contents/layouts/org.kde.plasma.desktop-layout.js; do
     [[ -f "$js" ]] || continue
-    sed -i -E "s|^(\s*)(.*)\.wallpaperPlugin = 'org\.kde\.image';|&\n\1\2.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];\n\1\2.writeConfig('Image', 'file:///usr/share/wallpapers/Quorzant');|" "$js"
+    sed -i -E "s|^(\s*)(.*)\.wallpaperPlugin = 'org\.kde\.image';|&\n\1\2.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];\n\1\2.writeConfig('Image', 'file:///usr/share/wallpapers/QuorzantMono');|" "$js"
 done
 # Falla el build si el layout de Fedora no quedo parcheado
-grep -q "usr/share/wallpapers/Quorzant" /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+grep -q "usr/share/wallpapers/QuorzantMono" /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
 
 ### Look Quorzant: valores por defecto del sistema (monocromo, vidrio, animaciones)
 KW="kwriteconfig6"
@@ -64,7 +64,7 @@ $KW --file /etc/xdg/kwinrc --group Desktops --key Rows 1
 $KW --file /etc/xdg/konsolerc --group 'Desktop Entry' --key DefaultProfile Quorzant.profile
 # Pantalla de bloqueo con el fondo Quorzant
 $KW --file /etc/xdg/kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
-$KW --file /etc/xdg/kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/wallpapers/Quorzant
+$KW --file /etc/xdg/kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///usr/share/wallpapers/QuorzantMono
 # Paneles y widgets: se aplican una vez por usuario al iniciar sesion
 chmod 0755 /usr/libexec/quorzant-look
 
