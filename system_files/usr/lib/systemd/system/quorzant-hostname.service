@@ -1,0 +1,11 @@
+[Unit]
+Description=Quorzant: hostname por defecto (solo si esta vacio)
+After=systemd-hostnamed.service
+Wants=systemd-hostnamed.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quorzant-hostname
+
+[Install]
+WantedBy=multi-user.target

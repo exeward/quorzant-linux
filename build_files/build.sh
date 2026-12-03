@@ -51,8 +51,10 @@ grep -q "usr/share/wallpapers/Quorzant" /usr/share/plasma/look-and-feel/org.fedo
 
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
-# Hostname por defecto
-echo 'quorzant' > /etc/hostname
+# Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
+# propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
+chmod 0755 /usr/libexec/quorzant-hostname
+systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
 chmod 0755 /usr/libexec/quorzant-locale-guard

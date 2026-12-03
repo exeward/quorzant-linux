@@ -1,0 +1,10 @@
+#!/bin/bash
+# Quorzant Linux: hostname por defecto "quorzant".
+# Solo se aplica si el hostname estatico esta vacio, asi que respeta el que elija el usuario.
+# (No se puede fijar en el build: podman monta su propio /etc/hostname y la escritura se pierde,
+#  y la actualizacion conserva el /etc/hostname local vacio que deja el instalador.)
+set -euo pipefail
+
+if [[ -z "$(hostnamectl --static 2>/dev/null)" ]]; then
+    hostnamectl set-hostname quorzant
+fi
