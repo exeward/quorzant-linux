@@ -1,39 +1,37 @@
+# Quorzant Linux (Pulsar) v0.1
+# Base: Universal Blue "kinoite-main" (Fedora Kinoite + ajustes de Universal Blue).
+#
+# Dos variantes con el mismo Containerfile y el mismo build.sh:
+#   - quorzant-linux         (por defecto)
+#   - quorzant-linux-nvidia  (--build-arg ENABLE_NVIDIA=1 --build-arg AKMODS_SRC=<imagen akmods> ...)
+
+# Por defecto no hay stage de NVIDIA: se usa un stage vacio con /rpms
+ARG AKMODS_SRC=no-nvidia
+
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
+# Stage vacio (variante sin NVIDIA)
+FROM scratch AS no-nvidia
+COPY --from=ctx /build.sh /rpms/placeholder
+
+# Drivers NVIDIA (akmods-nvidia-open): el workflow pasa un tag con el kernel EXACTO de la base
+FROM ${AKMODS_SRC} AS nvidia-akmods
+
 # Base Image
-FROM ghcr.io/ublue-os/bazzite:stable
-## Other possible base images include:
-# FROM ghcr.io/ublue-os/bazzite:testing
-# FROM ghcr.io/ublue-os/aurora:stable
-# FROM ghcr.io/ublue-os/bluefin-nvidia-open:stable
-# 
-# ... and so on, here are more base images
-# Universal Blue Images: https://github.com/orgs/ublue-os/packages
-# Fedora base image: quay.io/fedora/fedora-bootc:44
-# CentOS base images: quay.io/centos-bootc/centos-bootc:stream10
+FROM ghcr.io/ublue-os/kinoite-main:latest
 
-### [IM]MUTABLE /opt
-## Some bootable images, like Fedora, have /opt symlinked to /var/opt, in order to
-## make it mutable/writable for users. However, some packages write files to this directory,
-## thus its contents might be wiped out when bootc deploys an image, making it troublesome for
-## some packages. Eg, google-chrome, docker-desktop.
-##
-## Uncomment the following line if one desires to make /opt immutable and be able to be used
-## by the package manager.
-
-# RUN rm /opt && mkdir /opt
+ARG ENABLE_NVIDIA=0
+ARG EXPECTED_KERNEL=""
 
 ### MODIFICATIONS
-## make modifications desired in your image and install packages by modifying the build.sh script
-## the following RUN directive does all the things required to run "build.sh" as recommended.
-
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
+    --mount=type=bind,from=nvidia-akmods,source=/rpms,target=/tmp/akmods-rpms \
     /ctx/build.sh
 
 ### LINTING

@@ -98,7 +98,8 @@ build $target_image=image_name $tag=default_tag:
 
     set -euox pipefail
 
-    BUILD_ARGS=()
+    # EXTRA_BUILD_ARGS: argumentos extra de podman build (variante NVIDIA), separados por espacios
+    read -r -a BUILD_ARGS <<< "${EXTRA_BUILD_ARGS:-}"
     LABELS=()
     if [[ -z "$(git status -s)" ]]; then
         GIT_SHA=$(git rev-parse --short HEAD)

@@ -1,0 +1,14 @@
+[Unit]
+Description=Quorzant: instalar Firefox, Okular y Deja Dup (Flatpak) en el primer inicio
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/quorzant/flatpaks-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quorzant-flatpak-firstboot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target
