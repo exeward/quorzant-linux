@@ -75,8 +75,12 @@ mkdir -p /etc/xdg
 printf '[Layout]\nLayoutList=latam\nUse=true\n' > /etc/xdg/kxkbrc
 dnf5 install -y langpacks-es
 
-### Paquetes: Firefox va como Flatpak (primer inicio); se quita el RPM duplicado
-dnf5 remove -y firefox firefox-langpacks || true
+### Firefox como RPM en la imagen (politica de telemetria en /etc/firefox/policies) y navegador predeterminado
+dnf5 install -y firefox firefox-langpacks
+kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key BrowserApplication firefox.desktop
+for m in x-scheme-handler/http x-scheme-handler/https text/html; do
+    kwriteconfig6 --file /etc/xdg/mimeapps.list --group 'Default Applications' --key "$m" firefox.desktop
+done
 
 ### Privacidad: sin conteo de usuarios (countme) ni telemetria propia
 systemctl mask rpm-ostree-countme.timer
