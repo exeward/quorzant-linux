@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Quorzant (Hyprland)
+Comment=Escritorio de mosaico de Quorzant Linux
+Exec=Hyprland -c /usr/share/quorzant/hypr/hyprland.conf
+Type=Application
+DesktopNames=Hyprland

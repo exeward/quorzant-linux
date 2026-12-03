@@ -93,9 +93,26 @@ curl -fsSL -o /tmp/panel-colorizer.plasmoid "https://github.com/luisbocanegra/pl
 echo "${PCOL_SHA256}  /tmp/panel-colorizer.plasmoid" | sha256sum -c -
 kpackagetool6 --type Plasma/Applet --global --install /tmp/panel-colorizer.plasmoid
 
+### Escritorio de mosaico: Hyprland
+# Hyprland NO esta en los repos oficiales de Fedora 45: viene del COPR de terceros pm4rcin/Hyprland
+# (mantenido en https://github.com/LionHeartP/hyprlandRPM). Se activa solo durante el build.
+dnf5 -y copr enable pm4rcin/Hyprland
+dnf5 install -y hyprland waybar wofi swaybg cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
+dnf5 install -y xdg-desktop-portal-hyprland hyprland-guiutils || true
+dnf5 -y copr disable pm4rcin/Hyprland
+
+### Simbolos Nerd Font (iconos de Waybar): release oficial fijada y SHA256 verificado
+NF_VERSION="v3.5.1"
+NF_SHA256="01172f37db8543edb102e5cb5c64101c9f4686630804d49b419aa07b23a69996"
+curl -fsSL -o /tmp/nf-symbols.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/${NF_VERSION}/NerdFontsSymbolsOnly.tar.xz"
+echo "${NF_SHA256}  /tmp/nf-symbols.tar.xz" | sha256sum -c -
+mkdir -p /usr/share/fonts/nerd-symbols
+tar -xJf /tmp/nf-symbols.tar.xz -C /usr/share/fonts/nerd-symbols
+fc-cache -f
+
 ### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
 mkdir -p /usr/share/doc/quorzant
-rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg cmatrix > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
 ### Atajos estilo Windows (globales de KDE; Alt+Tab, Alt+F4, Meta+D, Meta+L y Meta+Izq/Der ya son los de KDE)
 $KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.dolphin.desktop --key _launch "Meta+E"

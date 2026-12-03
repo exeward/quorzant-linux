@@ -1,0 +1,24 @@
+[general]
+bars = 0
+bar_width = 2
+bar_spacing = 1
+framerate = 60
+
+[input]
+method = pulse
+source = auto
+
+[output]
+method = ncurses
+channels = stereo
+
+[color]
+gradient = 1
+gradient_count = 4
+gradient_color_1 = '#8a8a94'
+gradient_color_2 = '#b8b8c2'
+gradient_color_3 = '#dcdce2'
+gradient_color_4 = '#ffffff'
+
+[smoothing]
+noise_reduction = 77
