@@ -86,9 +86,6 @@ done
 systemctl mask rpm-ostree-countme.timer
 sed -i 's/^countme=.*/countme=0/' /etc/yum.repos.d/*.repo 2>/dev/null || true
 
-### Flatpaks de Quorzant al primer inicio (Firefox, Okular, Deja Dup)
-chmod 0755 /usr/libexec/quorzant-flatpak-firstboot
-systemctl enable quorzant-flatpak-firstboot.service
 
 ### Variante NVIDIA (drivers abiertos via akmods; el kernel NO debe cambiar)
 if [[ "${ENABLE_NVIDIA:-0}" == "1" ]]; then
