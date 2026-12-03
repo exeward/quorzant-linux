@@ -1,0 +1,11 @@
+[Unit]
+Description=Quorzant: vigilar el idioma tras el asistente de primer inicio
+ConditionPathExists=!/var/lib/quorzant/locale-done
+
+[Path]
+PathChanged=/etc/locale.conf
+PathExistsGlob=/var/home/*/.config/plasma-localerc
+Unit=quorzant-locale.service
+
+[Install]
+WantedBy=multi-user.target

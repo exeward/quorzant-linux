@@ -1,13 +1,18 @@
 [customizations.installer.kickstart]
 contents = """
 lang es_AR.UTF-8
-keyboard latam
+keyboard --vckeymap=latam --xlayouts='latam'
 timezone America/Argentina/Buenos_Aires
+network --hostname=quorzant
 
 %post
 bootc switch --mutate-in-place --transport registry ghcr.io/exeward/quorzant-linux:latest
 %end
 """
+
+# Idioma y teclado del propio instalador (mejor esfuerzo; sin verificar hasta generar una ISO nueva)
+[customizations.kernel]
+append = "inst.lang=es_AR.UTF-8 inst.keymap=latam"
 
 [customizations.installer.modules]
 enable = [
@@ -17,7 +22,8 @@ enable = [
   "org.fedoraproject.Anaconda.Modules.Security",
   "org.fedoraproject.Anaconda.Modules.Services",
   "org.fedoraproject.Anaconda.Modules.Users",
-  "org.fedoraproject.Anaconda.Modules.Timezone"
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization"
 ]
 
 disable = [

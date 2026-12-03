@@ -5,9 +5,9 @@ Wants=network-online.target
 ConditionPathExists=!/var/lib/quorzant/flatpaks-done
 
 [Service]
-Type=oneshot
+# Type=exec (no oneshot): no mantiene el arranque "sin terminar" mientras instala
+Type=exec
 ExecStart=/usr/libexec/quorzant-flatpak-firstboot
-RemainAfterExit=yes
 TimeoutStartSec=infinity
 
 [Install]

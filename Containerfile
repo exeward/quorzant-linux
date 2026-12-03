@@ -1,4 +1,4 @@
-# Quorzant Linux (Pulsar) v0.1
+# Quorzant Linux v0.2
 # Base: Universal Blue "kinoite-main" (Fedora Kinoite + ajustes de Universal Blue).
 #
 # Dos variantes con el mismo Containerfile y el mismo build.sh:

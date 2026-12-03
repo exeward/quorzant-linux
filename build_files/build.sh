@@ -1,5 +1,5 @@
 #!/bin/bash
-# Quorzant Linux (Pulsar) v0.1 - script de build compartido por ambas variantes.
+# Quorzant Linux v0.2 - script de build compartido por ambas variantes.
 set -ouex pipefail
 
 # Copy the contents of system_files/ of the git repo to /
@@ -21,9 +21,8 @@ set_osr() { # clave valor
     fi
 }
 set_osr NAME "Quorzant Linux"
-set_osr PRETTY_NAME "Quorzant Linux Pulsar"
-set_osr VARIANT "Pulsar"
-set_osr VARIANT_ID "pulsar"
+set_osr PRETTY_NAME "Quorzant Linux"
+sed -i '/^VARIANT=/d;/^VARIANT_ID=/d' /usr/lib/os-release
 set_osr HOME_URL "https://github.com/exeward/quorzant-linux"
 set_osr DOCUMENTATION_URL "https://github.com/exeward/quorzant-linux"
 set_osr SUPPORT_URL "https://github.com/exeward/quorzant-linux/issues"
@@ -35,25 +34,31 @@ mkdir -p /usr/share/pixmaps
 cp -f /usr/share/icons/hicolor/1024x1024/apps/quorzant-logo.png /usr/share/pixmaps/quorzant-logo.png
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 
-cat > /usr/share/wallpapers/Quorzant/metadata.json <<'EOF'
-{
-    "KPlugin": {
-        "Id": "Quorzant",
-        "Name": "Quorzant Pulsar",
-        "Authors": [{ "Name": "Quorzant" }],
-        "License": "Todos los derechos reservados"
-    }
-}
-EOF
-
-# Fondo por defecto (escritorio y pantalla de bloqueo): reemplaza "Image=" en los
-# archivos "defaults" de Plasma y de los temas look-and-feel.
+# Fondo por defecto. En v0.1 solo se reemplazaba "Image=" en los "defaults" de los temas
+# look-and-feel y NO tuvo efecto (se veia el fondo de Fedora). El paquete de fondo SI es valido
+# (plasma-apply-wallpaperimage lo carga). Ahora el layout de primer inicio escribe la
+# configuracion del fondo de forma explicita para cada escritorio.
 while IFS= read -r f; do
     sed -i 's|^Image=.*|Image=/usr/share/wallpapers/Quorzant|' "$f"
 done < <(grep -rl '^Image=' /usr/share/plasma --include=defaults 2>/dev/null || true)
 
+for js in /usr/share/plasma/look-and-feel/*/contents/layouts/org.kde.plasma.desktop-layout.js; do
+    [[ -f "$js" ]] || continue
+    sed -i -E "s|^(\s*)(.*)\.wallpaperPlugin = 'org\.kde\.image';|&\n\1\2.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];\n\1\2.writeConfig('Image', 'file:///usr/share/wallpapers/Quorzant');|" "$js"
+done
+# Falla el build si el layout de Fedora no quedo parcheado
+grep -q "usr/share/wallpapers/Quorzant" /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
+# Hostname por defecto
+echo 'quorzant' > /etc/hostname
+# El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
+# dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
+chmod 0755 /usr/libexec/quorzant-locale-guard
+systemctl enable quorzant-locale.path
+mkdir -p /etc/xdg
+printf '[Formats]\nLANG=es_AR.UTF-8\n\n[Translations]\nLANGUAGE=es_AR:es\n' > /etc/xdg/plasma-localerc
 echo 'KEYMAP=la-latin1' > /etc/vconsole.conf
 ln -sf ../usr/share/zoneinfo/America/Argentina/Buenos_Aires /etc/localtime
 mkdir -p /etc/X11/xorg.conf.d

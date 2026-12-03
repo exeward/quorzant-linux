@@ -1,0 +1,7 @@
+[Unit]
+Description=Quorzant: dejar el idioma del sistema en es_AR (una sola vez)
+ConditionPathExists=!/var/lib/quorzant/locale-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quorzant-locale-guard

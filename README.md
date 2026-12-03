@@ -1,4 +1,4 @@
-# Quorzant Linux (Pulsar) v0.1
+# Quorzant Linux v0.2
 
 Imagen de escritorio basada en [Universal Blue](https://universal-blue.org/) (`kinoite-main`: Fedora Kinoite con KDE Plasma), con marca propia, idioma español de Argentina/Latinoamérica y foco en privacidad.
 
@@ -15,7 +15,7 @@ La variante NVIDIA usa el tag de akmods que coincide con el kernel exacto de la 
 
 ## Qué cambia respecto de la base
 
-- Nombre visible "Quorzant Linux Pulsar" (`os-release`), logo y fondo por defecto.
+- Nombre visible "Quorzant Linux" (`os-release`), logo y fondo por defecto.
 - `rpm-ostree-countme.timer` enmascarado y `countme=0` en los repos. Sin telemetría propia. El workflow genera una auditoría de privacidad en el resumen de cada build.
 - Español (`es_AR.UTF-8`), teclado `latam` y zona horaria `America/Argentina/Buenos_Aires` por defecto.
 - Firefox, Okular y Déjà Dup como Flatpak, instalados **en el primer inicio** (requiere internet) para mantener la imagen y la ISO livianas. Firefox con telemetría desactivada por política.

@@ -1,7 +1,7 @@
 {
     "KPlugin": {
         "Id": "Quorzant",
-        "Name": "Quorzant Pulsar",
+        "Name": "Quorzant",
         "Authors": [{ "Name": "Quorzant" }],
         "License": "Todos los derechos reservados"
     }

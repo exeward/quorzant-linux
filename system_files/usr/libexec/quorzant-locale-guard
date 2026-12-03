@@ -1,0 +1,27 @@
+#!/bin/bash
+# Quorzant Linux: el asistente de primer inicio (plasma-setup) reescribe el idioma.
+# SOLO si quedo exactamente es_ES se cambia a es_AR; cualquier otro idioma se respeta.
+# Cubre el idioma del sistema (/etc/locale.conf) y el formato regional de cada usuario
+# ([Formats] LANG en ~/.config/plasma-localerc).
+set -euo pipefail
+
+mkdir -p /var/lib/quorzant
+
+# 1) Idioma del sistema
+current="$(sed -n 's/^LANG=//p' /etc/locale.conf | head -n1)"
+case "$current" in
+    es_ES|es_ES.*) localectl set-locale LANG=es_AR.UTF-8 ;;
+esac
+
+# 2) Formato regional de los usuarios
+found=0
+for f in /var/home/*/.config/plasma-localerc /home/*/.config/plasma-localerc; do
+    [[ -f "$f" ]] || continue
+    found=1
+    # solo la linea LANG= dentro de [Formats], y solo si vale es_ES*
+    sed -i '/^\[Formats\]/,/^\[/ s/^LANG=es_ES\(\.UTF-8\)\?$/LANG=es_AR.UTF-8/' "$f"
+done
+
+# Se marca como hecho cuando ya existe al menos un usuario con configuracion regional
+[[ "$found" == 1 ]] && touch /var/lib/quorzant/locale-done
+exit 0
