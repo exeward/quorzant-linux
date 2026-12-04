@@ -157,7 +157,7 @@ safe("hyprbars", function()
                 bar_height                = 34,
                 bar_color                 = "rgba(0f091ce6)",
                 bar_blur                  = true,
-                col                       = { text = "rgba(9a9da6ff)" },
+                col                       = { text = "rgba(e8e9ecff)" },
                 bar_text_font             = "Plus Jakarta Sans",
                 bar_text_size             = 12,
                 bar_text_align            = "left",
@@ -165,22 +165,22 @@ safe("hyprbars", function()
                 bar_part_of_window        = true,
                 bar_precedence_over_border = true,
                 bar_padding               = 14,
-                bar_button_padding        = 8,
+                bar_button_padding        = 6,
                 on_double_click = "/usr/libexec/quorzant-win max",
             },
         },
     })
 
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "✕",
+        bg_color = "rgba(ffffff1a)", fg_color = "rgb(e8e9ec)", size = 26, icon = "✕",
         action = "/usr/libexec/quorzant-win close",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "▢",
+        bg_color = "rgba(ffffff1a)", fg_color = "rgb(e8e9ec)", size = 26, icon = "▢",
         action = "/usr/libexec/quorzant-win max",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "—",
+        bg_color = "rgba(ffffff1a)", fg_color = "rgb(e8e9ec)", size = 26, icon = "—",
         action = "/usr/libexec/quorzant-win min",
     })
 end)
