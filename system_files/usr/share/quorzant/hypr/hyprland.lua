@@ -123,7 +123,7 @@ end)
 ---------------------------------
 safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-wofi-glass",   match = { namespace = "^launcher$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-wofi-glass",   match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
 end)
 
 safe("reglas", function()
@@ -157,7 +157,7 @@ local function bind(keys, dispatcher_fn, opts)
 end
 
 bind(mod .. " + RETURN",        function() return hl.dsp.exec_cmd(terminal) end)
-bind(mod .. " + D",             function() return hl.dsp.exec_cmd("wofi --show drun") end)
+bind(mod .. " + D",             function() return hl.dsp.exec_cmd("wofi -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css") end)
 bind(mod .. " + E",             function() return hl.dsp.exec_cmd("dolphin") end)
 bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
 bind("ALT + F4",                function() return hl.dsp.window.close() end)
