@@ -1,7 +1,11 @@
 #!/usr/bin/python3
 """Quorzant: Configuracion (GTK4 + libadwaita).
-Barra lateral (AdwNavigationSplitView) con secciones; cada opcion llama a herramientas que ya
-existen (hyprctl, wpctl, nmcli, bluetoothctl, tuned-adm, bootc). Lo avanzado se abre en KDE."""
+Pantalla de inicio en cuadricula con buscador y tarjetas; cada tarjeta abre su seccion.
+"Cuentas" muestra el perfil estilo Discord (banner PNG/JPG/GIF animado, avatar con anillo violeta,
+insignias) y su editor; todo se guarda en ~/.config/quorzant/profile.json."""
+import glob
+import json
+import math
 import os
 import subprocess
 import sys
@@ -10,7 +14,8 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 CSS = b"""
 @define-color accent_bg_color #8b5cf6;
@@ -18,29 +23,29 @@ CSS = b"""
 @define-color window_bg_color rgba(19, 17, 28, 0.84);
 @define-color view_bg_color rgba(19, 17, 28, 0.60);
 @define-color headerbar_bg_color rgba(11, 10, 18, 0.90);
-@define-color sidebar_bg_color rgba(11, 10, 18, 0.90);
 @define-color card_bg_color rgba(27, 24, 40, 0.78);
 @define-color window_fg_color #f3f4f6;
-.sidebar-list row { border-radius: 10px; margin: 2px 6px; padding: 4px 4px; }
-.sidebar-list row:selected { background: #8b5cf6; color: #ffffff; }
-.logo-title { font-size: 26px; font-weight: 800; }
+.tile { background: #181526; border: 1px solid #27223b; border-radius: 18px; padding: 18px; }
+.tile:hover { border-color: #8b5cf6; background: #1f1a33; }
+.tile-icon { color: #8b5cf6; }
+.tile-title { font-weight: 700; font-size: 15px; }
 .dim { color: #9ca3af; }
+.badge { background: #27223b; border-radius: 12px; padding: 3px 12px; color: #e5e7eb; font-size: 12px; }
+.banner-ph { background-image: linear-gradient(120deg, #3b2a78, #8b5cf6 60%, #a855f7); }
+.profile-name { font-size: 26px; font-weight: 800; }
+.solid-dialog, .solid-dialog.background { background-color: #13111c; }
+.ok { color: #4ade80; }
+.bad { color: #f87171; }
 """
 
-SECTIONS = [
-    ("Sistema", "computer-symbolic"),
-    ("Pantalla", "video-display-symbolic"),
-    ("Sonido", "audio-volume-high-symbolic"),
-    ("Red e Internet", "network-wireless-symbolic"),
-    ("Bluetooth", "bluetooth-symbolic"),
-    ("Energía", "battery-symbolic"),
-    ("Aplicaciones", "view-app-grid-symbolic"),
-    ("Más ajustes", "preferences-other-symbolic"),
-]
+CFG = os.path.expanduser("~/.config/quorzant")
+PROFILE = os.path.join(CFG, "profile.json")
+NM_FILE = "/etc/NetworkManager/conf.d/90-quorzant-mac.conf"
+DOT_FILE = "/etc/systemd/resolved.conf.d/90-quorzant-dot.conf"
 
 
+# ---------------------------------------------------------------- utilidades
 def sh(cmd):
-    """Ejecuta un comando de shell y devuelve su salida (vacia si falla)."""
     try:
         return subprocess.run(["sh", "-c", cmd], capture_output=True, text=True, timeout=4).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
@@ -55,6 +60,31 @@ def spawn(cmd):
         pass
 
 
+def run_root(script):
+    try:
+        subprocess.Popen(["pkexec", "sh", "-c", script])
+    except OSError:
+        pass
+
+
+def read(path, default=""):
+    try:
+        with open(path, "r", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def secure_boot():
+    for p in glob.glob("/sys/firmware/efi/efivars/SecureBoot-*"):
+        try:
+            with open(p, "rb") as f:
+                return f.read()[-1:] == b"\x01"
+        except OSError:
+            return None
+    return False if os.path.isdir("/sys/firmware/efi") else None
+
+
 def button_row(title, subtitle, label, cmd, suggested=False):
     row = Adw.ActionRow(title=title, subtitle=subtitle)
     b = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
@@ -65,109 +95,345 @@ def button_row(title, subtitle, label, cmd, suggested=False):
     return row
 
 
+def status_row(title, subtitle, ok):
+    row = Adw.ActionRow(title=title, subtitle=subtitle)
+    icon = Gtk.Image.new_from_icon_name("emblem-ok-symbolic" if ok else "dialog-warning-symbolic")
+    icon.add_css_class("ok" if ok else "bad")
+    row.add_suffix(icon)
+    return row
+
+
+# ---------------------------------------------------------------- perfil
+def default_profile():
+    user = os.environ.get("USER", "quorzant")
+    gecos = sh("getent passwd %s | cut -d: -f5 | cut -d, -f1" % user)
+    return {
+        "displayName": gecos or user,
+        "status": "En línea",
+        "bio": "Rendimiento. Privacidad. Libertad.",
+        "badges": ["Zero Telemetry", "Hardened Kernel"],
+        "avatar": "",
+        "banner": "",
+        "nameColor": "#f3f4f6",
+        "nameColor2": "",
+    }
+
+
+def load_profile():
+    d = default_profile()
+    try:
+        with open(PROFILE, "r") as f:
+            d.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    return d
+
+
+def export_static(src, dst, size=None, square=False):
+    """Guarda el primer cuadro de una imagen (incluido un GIF) como PNG estatico para Hyprlock."""
+    try:
+        anim = GdkPixbuf.PixbufAnimation.new_from_file(src)
+        pb = anim.get_static_image() if anim.is_static_image() else anim.get_iter(None).get_pixbuf()
+        if square:
+            w, h = pb.get_width(), pb.get_height()
+            s = min(w, h)
+            pb = pb.new_subpixbuf((w - s) // 2, (h - s) // 2, s, s)
+            if size:
+                pb = pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+        pb.savev(dst, "png", [], [])
+        return True
+    except GLib.Error:
+        return False
+
+
+def save_profile(d):
+    os.makedirs(CFG, exist_ok=True)
+    with open(PROFILE, "w") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+    # copias estaticas para la pantalla de bloqueo
+    for key, dst, kw in (("avatar", "avatar.png", dict(size=256, square=True)), ("banner", "banner.png", {})):
+        out = os.path.join(CFG, dst)
+        if d.get(key) and os.path.exists(d[key]):
+            export_static(d[key], out, **kw)
+        elif os.path.exists(out):
+            os.remove(out)
+    spawn("/usr/libexec/quorzant-lockconf")
+
+
+def hex_to_rgb(h):
+    h = (h or "#f3f4f6").lstrip("#")
+    try:
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return (243, 244, 246)
+
+
+def name_markup(name, c1, c2):
+    safe = GLib.markup_escape_text(name)
+    if not c2:
+        return '<span foreground="%s">%s</span>' % (c1 or "#f3f4f6", safe)
+    a, b = hex_to_rgb(c1), hex_to_rgb(c2)
+    n = max(1, len(name) - 1)
+    parts = []
+    for i, ch in enumerate(name):
+        t = i / n
+        col = "#%02x%02x%02x" % tuple(int(a[k] + (b[k] - a[k]) * t) for k in range(3))
+        parts.append('<span foreground="%s">%s</span>' % (col, GLib.markup_escape_text(ch)))
+    return "".join(parts)
+
+
+class AnimPicture(Gtk.Picture):
+    """Gtk.Picture que reproduce GIF animados (GTK4 no lo hace solo)."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_content_fit(Gtk.ContentFit.COVER)
+        self.set_can_shrink(True)
+        self._timer = 0
+        self._it = None
+
+    def do_measure(self, orientation, for_size):
+        mn, nat, mb, nb = Gtk.Picture.do_measure(self, orientation, for_size)
+        if orientation == Gtk.Orientation.VERTICAL:
+            return (150, 150, -1, -1)   # alto fijo del banner; COVER recorta al centro
+        return (mn, nat, -1, -1)
+
+    def clear(self):
+        if self._timer:
+            GLib.source_remove(self._timer)
+            self._timer = 0
+        self._it = None
+        self.set_paintable(None)
+
+    def load(self, path):
+        self.clear()
+        try:
+            anim = GdkPixbuf.PixbufAnimation.new_from_file(path)
+        except GLib.Error:
+            return False
+        if anim.is_static_image():
+            self.set_paintable(Gdk.Texture.new_for_pixbuf(anim.get_static_image()))
+        else:
+            self._it = anim.get_iter(None)
+            self.set_paintable(Gdk.Texture.new_for_pixbuf(self._it.get_pixbuf()))
+            self._timer = GLib.timeout_add(max(20, self._it.get_delay_time()), self._step)
+        return True
+
+    def _step(self):
+        if self._it is None:
+            return False
+        self._it.advance(None)
+        self.set_paintable(Gdk.Texture.new_for_pixbuf(self._it.get_pixbuf()))
+        self._timer = GLib.timeout_add(max(20, self._it.get_delay_time()), self._step)
+        return False
+
+
+class Avatar(Gtk.DrawingArea):
+    """Avatar circular con anillo violeta e indicador de estado."""
+
+    def __init__(self, size=96):
+        super().__init__()
+        self.size = size
+        self.pb = None
+        self.letter = "Q"
+        self.set_content_width(size)
+        self.set_content_height(size)
+        self.set_draw_func(self.draw)
+
+    def set_source(self, path, name):
+        self.letter = (name or "Q")[:1].upper()
+        self.pb = None
+        if path and os.path.exists(path):
+            try:
+                anim = GdkPixbuf.PixbufAnimation.new_from_file(path)
+                pb = anim.get_static_image() if anim.is_static_image() else anim.get_iter(None).get_pixbuf()
+                w, h = pb.get_width(), pb.get_height()
+                s = min(w, h)
+                pb = pb.new_subpixbuf((w - s) // 2, (h - s) // 2, s, s)
+                self.pb = pb.scale_simple(self.size - 12, self.size - 12, GdkPixbuf.InterpType.BILINEAR)
+            except GLib.Error:
+                self.pb = None
+        self.queue_draw()
+
+    def draw(self, _a, cr, _w, _h):
+        cx = cy = self.size / 2
+        r = self.size / 2 - 6
+        cr.arc(cx, cy, r + 3, 0, 2 * math.pi)
+        cr.set_source_rgb(0x0B / 255, 0x0A / 255, 0x12 / 255)
+        cr.fill()
+        cr.save()
+        cr.arc(cx, cy, r, 0, 2 * math.pi)
+        cr.clip()
+        if self.pb is not None:
+            Gdk.cairo_set_source_pixbuf(cr, self.pb, cx - r, cy - r)
+            cr.paint()
+        else:
+            cr.set_source_rgb(0x8B / 255, 0x5C / 255, 0xF6 / 255)
+            cr.paint()
+            cr.set_source_rgb(1, 1, 1)
+            cr.select_font_face("Space Grotesk", 0, 1)
+            cr.set_font_size(self.size * 0.42)
+            ext = cr.text_extents(self.letter)
+            cr.move_to(cx - ext.width / 2 - ext.x_bearing, cy + ext.height / 2)
+            cr.show_text(self.letter)
+        cr.restore()
+        cr.arc(cx, cy, r + 1, 0, 2 * math.pi)
+        cr.set_line_width(4)
+        cr.set_source_rgb(0x8B / 255, 0x5C / 255, 0xF6 / 255)
+        cr.stroke()
+        # indicador de estado
+        sx, sy = cx + r * 0.72, cy + r * 0.72
+        cr.arc(sx, sy, 10, 0, 2 * math.pi)
+        cr.set_source_rgb(0x0B / 255, 0x0A / 255, 0x12 / 255)
+        cr.fill()
+        cr.arc(sx, sy, 6.5, 0, 2 * math.pi)
+        cr.set_source_rgb(0x4A / 255, 0xDE / 255, 0x80 / 255)
+        cr.fill()
+
+
+# ---------------------------------------------------------------- aplicacion
 class Settings(Adw.Application):
     def __init__(self):
         super().__init__(application_id="org.quorzant.Settings", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.win = None
         self.loading = True
 
     def do_activate(self):
-        win = self.props.active_window
-        if not win:
-            win = self.build()
-        win.present()
+        if not self.win:
+            self.win = self.build()
+        self.win.present()
+        sec = os.environ.get("QZ_SECTION")
+        if sec and not getattr(self, "_opened", False):
+            self._opened = True
+            self.open_section(None, sec)
+            if os.environ.get("QZ_EDIT"):
+                GLib.timeout_add(900, lambda: (self.edit_profile(None), False)[1])
 
-    # ---------- ventana ----------
     def build(self):
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        builders = [self.p_sistema, self.p_pantalla, self.p_sonido, self.p_red, self.p_bt,
-                    self.p_energia, self.p_apps, self.p_mas]
-        for (name, _icon), fn in zip(SECTIONS, builders):
-            self.stack.add_named(fn(), name)
+        self.sections = [
+            ("sistema", "Sistema", "Equipo, pantalla y energía", "computer-symbolic", self.p_sistema,
+             "pantalla escala brillo energia bateria rendimiento equipo kernel"),
+            ("dispositivos", "Dispositivos", "Sonido y Bluetooth", "audio-speakers-symbolic", self.p_dispositivos,
+             "sonido volumen audio bluetooth microfono teclado mouse"),
+            ("red", "Red e Internet", "Wi-Fi, cable y VPN", "network-wireless-symbolic", self.p_red,
+             "wifi wi-fi red internet vpn conexion ethernet"),
+            ("personalizacion", "Personalización", "Fondos y apariencia", "applications-graphics-symbolic", self.p_personalizacion,
+             "fondo wallpaper tema apariencia colores"),
+            ("apps", "Aplicaciones", "Programas y tienda", "view-app-grid-symbolic", self.p_apps,
+             "aplicaciones programas tienda instalar flatpak"),
+            ("cuentas", "Cuentas", "Tu perfil", "avatar-default-symbolic", self.p_cuentas,
+             "cuenta perfil usuario avatar banner nombre estado"),
+            ("gaming", "Gaming EAC v2", "Requisitos y Steam", "applications-games-symbolic", self.p_gaming,
+             "gaming juegos fortnite eac secure boot tpm iommu steam"),
+            ("privacidad", "Privacidad y Escudos", "MAC, DNS y kernel", "security-high-symbolic", self.p_privacidad,
+             "privacidad escudo blindado mac dns seguridad telemetria"),
+            ("seguridad", "Actualización y Seguridad", "Actualizaciones del sistema", "software-update-available-symbolic",
+             self.p_seguridad, "actualizacion actualizar seguridad bootc lockdown bloqueo"),
+        ]
 
-        # barra lateral
-        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
-        lb.add_css_class("navigation-sidebar")
-        lb.add_css_class("sidebar-list")
-        for name, icon in SECTIONS:
-            box = Gtk.Box(spacing=12, margin_top=6, margin_bottom=6, margin_start=8, margin_end=8)
-            box.append(Gtk.Image.new_from_icon_name(icon))
-            box.append(Gtk.Label(label=name, xalign=0))
-            lb.append(box)
-        lb.connect("row-selected", self.on_select)
-        sidebar_view = Adw.ToolbarView()
-        sidebar_view.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Configuración", subtitle=""),
-                                             show_start_title_buttons=False, show_end_title_buttons=False))
-        sidebar_view.set_content(lb)
-        sidebar_page = Adw.NavigationPage(title="Configuración", child=sidebar_view)
-
-        self.content_title = Adw.WindowTitle(title="Sistema", subtitle="")
-        content_view = Adw.ToolbarView()
-        content_view.add_top_bar(Adw.HeaderBar(title_widget=self.content_title,
-                                             show_start_title_buttons=False, show_end_title_buttons=False))
-        content_view.set_content(self.stack)
-        content_page = Adw.NavigationPage(title="Sistema", child=content_view)
-
-        split = Adw.NavigationSplitView(sidebar=sidebar_page, content=content_page)
-        split.set_min_sidebar_width(230)
-        split.set_max_sidebar_width(260)
-
-        win = Adw.ApplicationWindow(application=self, title="Configuración", default_width=960, default_height=660)
-        win.set_content(split)
-        lb.select_row(lb.get_row_at_index(0))
+        self.nav = Adw.NavigationView()
+        self.nav.add(self.home_page())
+        win = Adw.ApplicationWindow(application=self, title="Configuración", default_width=1000, default_height=700)
+        win.set_content(self.nav)
         self.loading = False
         return win
 
-    def on_select(self, _lb, row):
-        if row is None:
-            return
-        name = SECTIONS[row.get_index()][0]
-        self.stack.set_visible_child_name(name)
-        self.content_title.set_title(name)
+    # ----- inicio: buscador + cuadricula
+    def home_page(self):
+        search = Gtk.SearchEntry(placeholder_text="Buscar una configuración...", hexpand=True)
+        search.set_size_request(460, -1)
+        sbox = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=24, margin_bottom=22)
+        sbox.append(search)
 
-    # ---------- paginas ----------
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                min_children_per_line=1, max_children_per_line=3,
+                                row_spacing=14, column_spacing=14, margin_start=36, margin_end=36, margin_bottom=30)
+        self.tiles = []
+        for key, title, desc, icon, _builder, kw in self.sections:
+            btn = Gtk.Button()
+            btn.add_css_class("tile")
+            btn.add_css_class("flat")
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.START)
+            img = Gtk.Image.new_from_icon_name(icon)
+            img.set_pixel_size(34)
+            img.add_css_class("tile-icon")
+            img.set_halign(Gtk.Align.START)
+            t = Gtk.Label(label=title, xalign=0)
+            t.add_css_class("tile-title")
+            d = Gtk.Label(label=desc, xalign=0, wrap=True)
+            d.add_css_class("dim")
+            for w in (img, t, d):
+                box.append(w)
+            btn.set_child(box)
+            btn.connect("clicked", self.open_section, key)
+            self.flow.append(btn)
+            self.tiles.append((btn.get_parent(), (title + " " + desc + " " + kw).lower()))
+
+        def flt(child):
+            q = search.get_text().strip().lower()
+            if not q:
+                return True
+            for ch, hay in self.tiles:
+                if ch is child:
+                    return q in hay
+            return True
+
+        self.flow.set_filter_func(flt)
+        search.connect("search-changed", lambda _s: self.flow.invalidate_filter())
+
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        col.append(sbox)
+        col.append(self.flow)
+        sc.set_child(col)
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Configuración", subtitle=""),
+                                       show_start_title_buttons=False, show_end_title_buttons=False))
+        view.set_content(sc)
+        return Adw.NavigationPage(title="Configuración", child=view, tag="home")
+
+    def open_section(self, _b, key):
+        for k, title, _d, _i, builder, _kw in self.sections:
+            if k == key:
+                content = builder()
+                view = Adw.ToolbarView()
+                view.add_top_bar(Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False))
+                view.set_content(content)
+                self.nav.push(Adw.NavigationPage(title=title, child=view, tag=key))
+                return
+
+    # ----- secciones
     def p_sistema(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup()
-        t = Gtk.Label(label="Quorzant Linux", xalign=0)
-        t.add_css_class("logo-title")
-        s = Gtk.Label(label="Rendimiento. Privacidad. Libertad.", xalign=0)
-        s.add_css_class("dim")
-        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_bottom=6)
-        hb.append(t)
-        hb.append(s)
-        g.add(hb)
+        g = Adw.PreferencesGroup(title="Equipo")
+        g.add(Adw.ActionRow(title="Nombre del equipo", subtitle=os.uname().nodename))
+        g.add(Adw.ActionRow(title="Kernel", subtitle=os.uname().release))
+        g.add(Adw.ActionRow(title="Base", subtitle="Fedora Atomic, actualizaciones atómicas con bootc"))
         page.add(g)
-        g2 = Adw.PreferencesGroup(title="Equipo")
-        g2.add(Adw.ActionRow(title="Nombre del equipo", subtitle=os.uname().nodename))
-        g2.add(Adw.ActionRow(title="Kernel", subtitle=os.uname().release))
-        g2.add(Adw.ActionRow(title="Base", subtitle="Fedora Atomic, actualizaciones atómicas con bootc"))
-        page.add(g2)
-        g3 = Adw.PreferencesGroup(title="Actualizaciones")
-        g3.add(button_row("Buscar actualizaciones", "Descarga la imagen nueva; se aplica al reiniciar.",
-                          "Buscar", "foot -e sh -c 'sudo bootc upgrade; echo; read -p \"Enter para cerrar\" x'", True))
-        g3.add(button_row("Información del sistema", "Muestra el resumen con fastfetch.", "Ver",
-                          "foot -e sh -c 'fastfetch; read x'"))
-        page.add(g3)
-        return page
-
-    def p_pantalla(self):
-        page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Escala de la interfaz",
-                                 description="Se aplica ahora y queda guardada para los próximos inicios.")
-        row = Adw.ComboRow(title="Escala", model=Gtk.StringList.new(["100%", "125%", "150%", "200%"]))
+        g2 = Adw.PreferencesGroup(title="Pantalla", description="La escala se aplica ahora y queda guardada.")
+        self.loading = True
+        row = Adw.ComboRow(title="Escala de la interfaz", model=Gtk.StringList.new(["100%", "125%", "150%", "200%"]))
         self.scales = ["1", "1.25", "1.5", "2"]
         row.connect("notify::selected", self.on_scale)
-        g.add(row)
-        page.add(g)
-        g2 = Adw.PreferencesGroup(title="Avanzado")
-        g2.add(button_row("Resolución, monitores y rotación", "Abre los ajustes de pantalla completos de KDE.",
-                          "Abrir", "systemsettings kcm_kscreen"))
+        self.loading = False
+        g2.add(row)
+        g2.add(button_row("Resolución y monitores", "Ajustes de pantalla completos de KDE.", "Abrir", "systemsettings kcm_kscreen"))
         page.add(g2)
+        g3 = Adw.PreferencesGroup(title="Energía")
+        prow = Adw.ComboRow(title="Perfil de rendimiento", model=Gtk.StringList.new(["Ahorro", "Equilibrado", "Rendimiento"]))
+        self.profiles = ["powersave", "balanced", "throughput-performance"]
+        active = sh("tuned-adm active")
+        for i, p in enumerate(self.profiles):
+            if p in active:
+                prow.set_selected(i)
+        prow.connect("notify::selected", lambda r, _p: spawn("tuned-adm profile %s" % self.profiles[r.get_selected()]))
+        g3.add(prow)
+        page.add(g3)
         return page
 
     def on_scale(self, row, _p):
@@ -178,30 +444,34 @@ class Settings(Adw.Application):
               "printf 'hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = %s })\\n' "
               "> \"$HOME/.config/quorzant/user.lua\"" % (s, s))
 
-    def p_sonido(self):
+    def p_dispositivos(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Volumen general")
+        g = Adw.PreferencesGroup(title="Sonido")
         vol = sh("wpctl get-volume @DEFAULT_AUDIO_SINK@")
         try:
             cur = float(vol.split()[1])
         except (IndexError, ValueError):
             cur = 0.5
-        row = Adw.ActionRow(title="Volumen")
-        self.vol = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
-        self.vol.set_value(cur * 100)
-        self.vol.set_hexpand(True)
-        self.vol.set_size_request(260, -1)
-        self.vol.set_valign(Gtk.Align.CENTER)
-        self.vol.connect("value-changed", lambda s: spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ %.2f" % (s.get_value() / 100)))
-        row.add_suffix(self.vol)
+        row = Adw.ActionRow(title="Volumen general")
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        scale.set_value(cur * 100)
+        scale.set_size_request(260, -1)
+        scale.set_valign(Gtk.Align.CENTER)
+        scale.connect("value-changed", lambda s: spawn("wpctl set-volume @DEFAULT_AUDIO_SINK@ %.2f" % (s.get_value() / 100)))
+        row.add_suffix(scale)
         g.add(row)
         mute = Adw.SwitchRow(title="Silenciar")
         mute.set_active("MUTED" in vol)
         mute.connect("notify::active", lambda r, _p: spawn("wpctl set-mute @DEFAULT_AUDIO_SINK@ %d" % (1 if r.get_active() else 0)))
         g.add(mute)
+        g.add(button_row("Mezclador de audio", "Salida, entrada y volumen por aplicación.", "Abrir", "pavucontrol", True))
         page.add(g)
-        g2 = Adw.PreferencesGroup(title="Dispositivos y aplicaciones")
-        g2.add(button_row("Mezclador de audio", "Elegí salida, entrada y volumen por aplicación.", "Abrir", "pavucontrol", True))
+        g2 = Adw.PreferencesGroup(title="Bluetooth")
+        sw = Adw.SwitchRow(title="Bluetooth")
+        sw.set_active("Powered: yes" in sh("bluetoothctl show"))
+        sw.connect("notify::active", lambda r, _p: spawn("bluetoothctl power %s" % ("on" if r.get_active() else "off")))
+        g2.add(sw)
+        g2.add(button_row("Dispositivos", "Emparejar y administrar.", "Abrir", "blueman-manager"))
         page.add(g2)
         return page
 
@@ -220,31 +490,23 @@ class Settings(Adw.Application):
         page.add(g2)
         return page
 
-    def p_bt(self):
+    def p_personalizacion(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Bluetooth")
-        sw = Adw.SwitchRow(title="Bluetooth")
-        sw.set_active("Powered: yes" in sh("bluetoothctl show"))
-        sw.connect("notify::active", lambda r, _p: spawn("bluetoothctl power %s" % ("on" if r.get_active() else "off")))
-        g.add(sw)
-        g.add(button_row("Dispositivos", "Emparejar y administrar.", "Abrir", "blueman-manager", True))
+        g = Adw.PreferencesGroup(title="Fondo de pantalla", description="Elegí un fondo; se aplica al instante.")
+        fondos = sorted(glob.glob("/usr/share/backgrounds/*.png") + glob.glob("/usr/share/backgrounds/*.jpg"))
+        if not fondos:
+            g.add(Adw.ActionRow(title="No hay fondos en /usr/share/backgrounds"))
+        for f in fondos:
+            row = Adw.ActionRow(title=os.path.splitext(os.path.basename(f))[0], subtitle=f)
+            b = Gtk.Button(label="Usar", valign=Gtk.Align.CENTER)
+            b.connect("clicked", lambda _b, p=f: spawn("pkill -x swaybg; exec swaybg -i '%s' -m fill" % p))
+            row.add_suffix(b)
+            g.add(row)
         page.add(g)
-        return page
-
-    def p_energia(self):
-        page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Perfil de rendimiento")
-        row = Adw.ComboRow(title="Perfil", model=Gtk.StringList.new(["Ahorro", "Equilibrado", "Rendimiento"]))
-        self.profiles = ["powersave", "balanced", "throughput-performance"]
-        active = sh("tuned-adm active")
-        for i, p in enumerate(self.profiles):
-            if p in active:
-                row.set_selected(i)
-        row.connect("notify::selected", lambda r, _p: spawn("tuned-adm profile %s" % self.profiles[r.get_selected()]))
-        g.add(row)
-        page.add(g)
-        g2 = Adw.PreferencesGroup(title="Bloqueo")
-        g2.add(Adw.ActionRow(title="Bloqueo automático", subtitle="A los 5 minutos de inactividad."))
+        g2 = Adw.PreferencesGroup(title="Apariencia")
+        g2.add(Adw.ActionRow(title="Tema", subtitle="Quorzant Violeta: Catppuccin Mocha, íconos Tela, cursor Bibata"))
+        g2.add(Adw.ActionRow(title="Tipografía", subtitle="Space Grotesk (interfaz) y JetBrains Mono (terminal y métricas)"))
+        g2.add(button_row("Ajustes avanzados de apariencia", "Colores, fuentes e íconos en KDE.", "Abrir", "systemsettings kcm_colors"))
         page.add(g2)
         return page
 
@@ -258,15 +520,250 @@ class Settings(Adw.Application):
         page.add(g)
         return page
 
-    def p_mas(self):
+    def p_gaming(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title="Ajustes completos",
-                                 description="Teclado, idioma, usuarios, impresoras, privacidad y más.")
-        g.add(button_row("Ajustes de KDE", "El panel completo del sistema.", "Abrir", "systemsettings", True))
-        g.add(button_row("Atajos de teclado", "Lista de todos los atajos de Quorzant.", "Ver",
-                         "sh -c 'rofi -dmenu -i -p Atajos -theme /usr/share/quorzant/rofi/list.rasi < /usr/share/quorzant/atajos.txt'"))
+        g = Adw.PreferencesGroup(title="Requisitos de Easy Anti-Cheat v2",
+                                 description="Fortnite en Linux exige Secure Boot activado con una clave que Epic reconozca.")
+        sb = secure_boot()
+        g.add(status_row("Secure Boot", {True: "Activado", False: "Desactivado", None: "Sin UEFI"}[sb], bool(sb)))
+        tpm = read("/sys/class/tpm/tpm0/tpm_version_major") == "2"
+        g.add(status_row("TPM 2.0", "Detectado" if tpm else "No detectado", tpm))
+        try:
+            iommu = len(os.listdir("/sys/class/iommu")) > 0
+        except OSError:
+            iommu = False
+        g.add(status_row("IOMMU", "Activo" if iommu else "No activo", iommu))
         page.add(g)
+        g2 = Adw.PreferencesGroup(title="Juegos")
+        g2.add(button_row("Steam", "Abre Steam si está instalado; si no, lo instala desde Flathub.", "Abrir / instalar",
+                          "sh -c 'command -v steam >/dev/null && exec steam; foot -e sh -c \"flatpak install -y flathub com.valvesoftware.Steam; read x\"'", True))
+        page.add(g2)
         return page
+
+    def p_privacidad(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Red", description="Los cambios piden tu clave de administrador.")
+        mac = Adw.SwitchRow(title="MAC aleatoria en Wi-Fi", subtitle="Cada red ve una dirección distinta.")
+        mac.set_active(os.path.exists(NM_FILE))
+        mac.connect("notify::active", lambda r, _p: run_root(
+            ("mkdir -p /etc/NetworkManager/conf.d && printf '[device]\\nwifi.scan-rand-mac-address=yes\\n\\n[connection]\\n"
+             "wifi.cloned-mac-address=random\\n' > %s && nmcli general reload" % NM_FILE) if r.get_active()
+            else "rm -f %s && nmcli general reload" % NM_FILE))
+        g.add(mac)
+        dns = Adw.SwitchRow(title="DNS cifrado (DNS sobre TLS)",
+                            subtitle="Usa Quad9 con cifrado; es opcional porque tus consultas irían a ese servicio.")
+        dns.set_active(os.path.exists(DOT_FILE))
+        dns.connect("notify::active", lambda r, _p: run_root(
+            ("mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\\nDNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net\\n"
+             "DNSOverTLS=yes\\n' > %s && systemctl restart systemd-resolved" % DOT_FILE) if r.get_active()
+            else "rm -f %s && systemctl restart systemd-resolved" % DOT_FILE))
+        g.add(dns)
+        page.add(g)
+        g2 = Adw.PreferencesGroup(title="Protección del kernel", description="Estado actual (solo lectura).")
+        lock = read("/sys/kernel/security/lockdown", "no disponible")
+        mode = "ninguno"
+        for tok in lock.split():
+            if tok.startswith("[") and tok.endswith("]"):
+                mode = tok.strip("[]")
+        g2.add(status_row("Lockdown del kernel", "Modo: " + mode, mode in ("integrity", "confidentiality")))
+        bpf = read("/proc/sys/kernel/unprivileged_bpf_disabled", "?")
+        g2.add(status_row("eBPF restringido", "unprivileged_bpf_disabled = " + bpf, bpf in ("1", "2")))
+        kptr = read("/proc/sys/kernel/kptr_restrict", "?")
+        g2.add(status_row("Punteros del kernel ocultos", "kptr_restrict = " + kptr, kptr in ("1", "2")))
+        page.add(g2)
+        return page
+
+    def p_seguridad(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Actualizaciones")
+        g.add(button_row("Buscar actualizaciones", "Descarga la imagen nueva; se aplica al reiniciar.", "Buscar",
+                         "foot -e sh -c 'sudo bootc upgrade; echo; read -p \"Enter para cerrar\" x'", True))
+        g.add(button_row("Información del sistema", "Resumen con fastfetch.", "Ver", "foot -e sh -c 'fastfetch; read x'"))
+        page.add(g)
+        g2 = Adw.PreferencesGroup(title="Seguridad")
+        sb = secure_boot()
+        g2.add(status_row("Secure Boot", {True: "Activado", False: "Desactivado", None: "Sin UEFI"}[sb], bool(sb)))
+        g2.add(Adw.ActionRow(title="Bloqueo automático", subtitle="A los 5 minutos de inactividad."))
+        g2.add(button_row("Ajustes completos de KDE", "Teclado, idioma, usuarios, impresoras y más.", "Abrir", "systemsettings"))
+        page.add(g2)
+        return page
+
+    # ----- cuentas: perfil estilo Discord
+    def p_cuentas(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup()
+        self.prof_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        g.add(self.prof_box)
+        page.add(g)
+        g2 = Adw.PreferencesGroup()
+        edit = Gtk.Button(label="Editar perfil", halign=Gtk.Align.CENTER)
+        edit.add_css_class("suggested-action")
+        edit.add_css_class("pill")
+        edit.connect("clicked", self.edit_profile)
+        g2.add(edit)
+        page.add(g2)
+        self.render_profile()
+        return page
+
+    def render_profile(self):
+        d = load_profile()
+        child = self.prof_box.get_first_child()
+        while child:
+            nxt = child.get_next_sibling()
+            self.prof_box.remove(child)
+            child = nxt
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        card.add_css_class("card")
+        banner_holder = Gtk.Box()
+        banner_holder.set_size_request(-1, 150)
+        pic = AnimPicture()
+        pic.set_hexpand(True)
+        if d.get("banner") and os.path.exists(d["banner"]) and pic.load(d["banner"]):
+            banner_holder.append(pic)
+        else:
+            banner_holder.add_css_class("banner-ph")
+            banner_holder.set_hexpand(True)
+        card.append(banner_holder)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=62, margin_bottom=20,
+                       margin_start=24, margin_end=24)
+        name = Gtk.Label(xalign=0)
+        name.set_markup(name_markup(d["displayName"], d["nameColor"], d.get("nameColor2", "")))
+        name.add_css_class("profile-name")
+        body.append(name)
+        st = Gtk.Label(label="● " + d["status"], xalign=0)
+        st.add_css_class("ok")
+        body.append(st)
+        if d.get("bio"):
+            bio = Gtk.Label(label=d["bio"], xalign=0, wrap=True)
+            bio.add_css_class("dim")
+            body.append(bio)
+        badges = Gtk.Box(spacing=8, margin_top=8)
+        for b in d.get("badges", []):
+            lb = Gtk.Label(label="🛡 " + b)
+            lb.add_css_class("badge")
+            badges.append(lb)
+        body.append(badges)
+        card.append(body)
+
+        av = Avatar(104)
+        av.set_source(d.get("avatar"), d["displayName"])
+        av.set_halign(Gtk.Align.START)
+        av.set_valign(Gtk.Align.START)
+        av.set_margin_start(24)
+        av.set_margin_top(150 - 52)
+
+        ov = Gtk.Overlay()
+        ov.set_child(card)
+        ov.add_overlay(av)
+        self.prof_box.append(ov)
+
+    def edit_profile(self, _b):
+        d = load_profile()
+        dlg = Adw.Window(modal=True, transient_for=self.win, title="Editar perfil", default_width=520, default_height=640)
+        dlg.add_css_class("solid-dialog")
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
+        cancel = Gtk.Button(label="Cancelar")
+        save = Gtk.Button(label="Guardar")
+        save.add_css_class("suggested-action")
+        header.pack_start(cancel)
+        header.pack_end(save)
+        view.add_top_bar(header)
+
+        page = Adw.PreferencesPage()
+        state = {"avatar": d.get("avatar", ""), "banner": d.get("banner", "")}
+
+        def pick(key, label_row):
+            def cb(_b):
+                fd = Gtk.FileDialog(title="Elegir imagen")
+                flt = Gtk.FileFilter()
+                flt.set_name("Imágenes (PNG, JPG, GIF)")
+                flt.add_mime_type("image/*")
+                store = Gio.ListStore.new(Gtk.FileFilter)
+                store.append(flt)
+                fd.set_filters(store)
+
+                def done(src, res):
+                    try:
+                        f = src.open_finish(res)
+                    except GLib.Error:
+                        return
+                    state[key] = f.get_path()
+                    label_row.set_subtitle(state[key])
+
+                fd.open(dlg, None, done)
+            return cb
+
+        gi_ = Adw.PreferencesGroup(title="Imágenes", description="El banner admite PNG, JPG o GIF animado.")
+        r_b = Adw.ActionRow(title="Banner", subtitle=state["banner"] or "Sin banner")
+        bb = Gtk.Button(label="Elegir...", valign=Gtk.Align.CENTER)
+        bb.connect("clicked", pick("banner", r_b))
+        r_b.add_suffix(bb)
+        gi_.add(r_b)
+        r_a = Adw.ActionRow(title="Avatar", subtitle=state["avatar"] or "Sin avatar")
+        ab = Gtk.Button(label="Elegir...", valign=Gtk.Align.CENTER)
+        ab.connect("clicked", pick("avatar", r_a))
+        r_a.add_suffix(ab)
+        gi_.add(r_a)
+        page.add(gi_)
+
+        gt = Adw.PreferencesGroup(title="Texto")
+        e_name = Adw.EntryRow(title="Nombre para mostrar")
+        e_name.set_text(d["displayName"])
+        e_status = Adw.EntryRow(title="Estado")
+        e_status.set_text(d["status"])
+        e_bio = Adw.EntryRow(title="Bio")
+        e_bio.set_text(d.get("bio", ""))
+        for r in (e_name, e_status, e_bio):
+            gt.add(r)
+        page.add(gt)
+
+        gc = Adw.PreferencesGroup(title="Color del nombre")
+
+        def color_btn(hexv):
+            cb = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(), valign=Gtk.Align.CENTER)
+            rgba = Gdk.RGBA()
+            rgba.parse(hexv or "#f3f4f6")
+            cb.set_rgba(rgba)
+            return cb
+
+        def to_hex(cb):
+            c = cb.get_rgba()
+            return "#%02x%02x%02x" % (int(c.red * 255), int(c.green * 255), int(c.blue * 255))
+
+        r1 = Adw.ActionRow(title="Color principal")
+        c1 = color_btn(d["nameColor"])
+        r1.add_suffix(c1)
+        gc.add(r1)
+        sw = Adw.SwitchRow(title="Degradado")
+        sw.set_active(bool(d.get("nameColor2")))
+        gc.add(sw)
+        r2 = Adw.ActionRow(title="Color final del degradado")
+        c2 = color_btn(d.get("nameColor2") or "#a855f7")
+        r2.add_suffix(c2)
+        gc.add(r2)
+        page.add(gc)
+
+        view.set_content(page)
+        dlg.set_content(view)
+
+        def do_save(_b):
+            d["displayName"] = e_name.get_text().strip() or d["displayName"]
+            d["status"] = e_status.get_text().strip()
+            d["bio"] = e_bio.get_text().strip()
+            d["avatar"] = state["avatar"]
+            d["banner"] = state["banner"]
+            d["nameColor"] = to_hex(c1)
+            d["nameColor2"] = to_hex(c2) if sw.get_active() else ""
+            save_profile(d)
+            self.render_profile()
+            dlg.close()
+
+        save.connect("clicked", do_save)
+        cancel.connect("clicked", lambda _b: dlg.close())
+        dlg.present()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,116 @@
+#!/bin/bash
+# Quorzant: genera ~/.config/quorzant/hyprlock.conf desde profile.json (nombre, avatar y banner).
+# Vidrio oscuro #0B0A12, fondo desenfocado, reloj grande en Space Grotesk y estado de los escudos.
+CFG="$HOME/.config/quorzant"
+mkdir -p "$CFG"
+P="$CFG/profile.json"
+NAME=$(jq -r '.displayName // empty' "$P" 2>/dev/null)
+[ -n "$NAME" ] || NAME=$(id -un)
+BG=/usr/share/backgrounds/quorzant-aurora.png
+[ -s "$CFG/banner.png" ] && BG="$CFG/banner.png"
+AVATAR_BLOCK=""
+if [ -s "$CFG/avatar.png" ]; then
+    AVATAR_BLOCK="image {
+    monitor =
+    path = $CFG/avatar.png
+    size = 124
+    rounding = -1
+    border_size = 4
+    border_color = rgba(139, 92, 246, 1.0)
+    position = 0, 10
+    halign = center
+    valign = center
+}"
+fi
+cat > "$CFG/hyprlock.conf" <<CONF
+general {
+    hide_cursor = true
+    grace = 0
+}
+
+background {
+    monitor =
+    path = $BG
+    blur_passes = 4
+    blur_size = 8
+    noise = 0.02
+    brightness = 0.6
+}
+
+# panel de vidrio
+shape {
+    monitor =
+    size = 480, 600
+    color = rgba(11, 10, 18, 0.58)
+    rounding = 30
+    border_size = 2
+    border_color = rgba(139, 92, 246, 0.95)
+    position = 0, 0
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = \$TIME
+    color = rgba(243, 244, 246, 1.0)
+    font_size = 104
+    font_family = Space Grotesk Bold
+    position = 0, 215
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = cmd[update:60000] date +"%A, %d de %B"
+    color = rgba(156, 163, 175, 1.0)
+    font_size = 17
+    font_family = Space Grotesk
+    position = 0, 140
+    halign = center
+    valign = center
+}
+
+$AVATAR_BLOCK
+
+label {
+    monitor =
+    text = $NAME
+    color = rgba(243, 244, 246, 1.0)
+    font_size = 26
+    font_family = Space Grotesk Bold
+    position = 0, -72
+    halign = center
+    valign = center
+}
+
+input-field {
+    monitor =
+    size = 300, 56
+    outline_thickness = 2
+    dots_size = 0.25
+    dots_spacing = 0.3
+    dots_center = true
+    outer_color = rgba(139, 92, 246, 1.0)
+    inner_color = rgba(11, 10, 18, 0.75)
+    font_color = rgb(243, 244, 246)
+    fade_on_empty = true
+    placeholder_text = <i>Contraseña</i>
+    rounding = -1
+    position = 0, -150
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = cmd[update:5000] /usr/libexec/quorzant-lockstatus
+    color = rgba(167, 139, 250, 1.0)
+    font_size = 13
+    font_family = Space Grotesk
+    position = 0, -235
+    halign = center
+    valign = center
+}
+CONF

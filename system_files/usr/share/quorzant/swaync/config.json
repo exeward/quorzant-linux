@@ -46,7 +46,7 @@
         { "label": "Wi-Fi", "command": "sh -c 'nmcli radio wifi | grep -q enabled && nmcli radio wifi off || nmcli radio wifi on'" },
         { "label": "Bluetooth", "command": "sh -c 'bluetoothctl show | grep -q \"Powered: yes\" && bluetoothctl power off || bluetoothctl power on'" },
         { "label": "Pantalla", "command": "quorzant-settings" },
-        { "label": "Bloquear", "command": "hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf" },
+        { "label": "Bloquear", "command": "/usr/libexec/quorzant-lock" },
         { "label": "Apagar", "command": "rofi -show Energia -modi \"Energia:/usr/libexec/quorzant-rofi-power\" -theme /usr/share/quorzant/rofi/list.rasi" }
       ]
     }

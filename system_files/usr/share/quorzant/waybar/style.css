@@ -1,5 +1,5 @@
 * {
-    font-family: "JetBrains Mono", "Symbols Nerd Font Mono", monospace;
+    font-family: "Space Grotesk", "Symbols Nerd Font Mono", sans-serif;
     font-size: 12px;
     border: none;
     min-height: 0;
@@ -70,3 +70,8 @@ box#clock, .modules-center, .modules-left, .modules-right {
     box-shadow: none;
 }
 label#clock:hover, box#workspaces:hover, box#stats:hover { border-color: #8b5cf6; }
+
+/* Metricas tecnicas en JetBrains Mono */
+#cpu, #memory, #network, #pulseaudio {
+    font-family: "JetBrains Mono", "Symbols Nerd Font Mono", monospace;
+}

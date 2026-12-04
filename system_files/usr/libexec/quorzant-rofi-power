@@ -11,7 +11,7 @@ if [ -z "$1" ]; then
     exit 0
 fi
 case "$1" in
-    Bloquear)        run "hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf" ;;
+    Bloquear)        run "/usr/libexec/quorzant-lock" ;;
     Suspender)       run "systemctl suspend" ;;
     "Cerrar sesión") run "hyprctl dispatch 'hl.dsp.exit()'" ;;
     Reiniciar)       run "systemctl reboot" ;;

@@ -7,3 +7,14 @@ link() { # origen destino
 }
 link /usr/share/quorzant/gtk/gtk4.css "$HOME/.config/gtk-4.0/gtk.css"
 link /usr/share/quorzant/gtk/gtk3.css "$HOME/.config/gtk-3.0/gtk.css"
+
+# Perfil por defecto (Configuracion > Cuentas lo edita) y config de la pantalla de bloqueo
+P="$HOME/.config/quorzant/profile.json"
+if [ ! -e "$P" ]; then
+    mkdir -p "$HOME/.config/quorzant"
+    NAME=$(getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1)
+    [ -n "$NAME" ] || NAME=$(id -un)
+    jq -n --arg n "$NAME" '{displayName:$n, status:"En línea", bio:"Rendimiento. Privacidad. Libertad.",
+        badges:["Zero Telemetry","Hardened Kernel"], avatar:"", banner:"", nameColor:"#f3f4f6", nameColor2:""}' > "$P"
+fi
+/usr/libexec/quorzant-lockconf

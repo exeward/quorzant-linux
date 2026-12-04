@@ -81,11 +81,22 @@ mkdir -p /usr/share/fonts/nerd-symbols
 tar -xJf /tmp/nf-symbols.tar.xz -C /usr/share/fonts/nerd-symbols
 fc-cache -f
 
+### Tipografia de firma: Space Grotesk (OFL-1.1, release oficial fijada y SHA256 verificado) + JetBrains Mono (RPM)
+dnf5 install -y unzip
+SG_SHA256="53b415577d4139248555300710bea0d268c7a5be67b93de53b716a9736cabffd"
+curl -fsSL -o /tmp/spacegrotesk.zip "https://github.com/floriankarsten/space-grotesk/releases/download/2.0.0/SpaceGrotesk-2.0.0.zip"
+echo "${SG_SHA256}  /tmp/spacegrotesk.zip" | sha256sum -c -
+mkdir -p /usr/share/fonts/space-grotesk /tmp/sg
+unzip -q -o /tmp/spacegrotesk.zip -d /tmp/sg
+cp /tmp/sg/SpaceGrotesk-2.0.0/ttf/static/*.ttf /usr/share/fonts/space-grotesk/
+cp /tmp/sg/SpaceGrotesk-2.0.0/OFL.txt /usr/share/fonts/space-grotesk/OFL.txt
+fc-cache -f
+
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-lock /usr/libexec/quorzant-lockconf /usr/libexec/quorzant-lockstatus /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -159,7 +170,7 @@ ln -sfn /usr/share/quorzant/gtk/gtk3.css /etc/skel/.config/gtk-3.0/gtk.css
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
 for v in 3.0 4.0; do
-    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24
+    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Space Grotesk 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24
 gtk-decoration-layout=:minimize,maximize,close\n' > "/etc/gtk-$v/settings.ini"
 done
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
@@ -170,13 +181,17 @@ color-scheme='prefer-dark'
 gtk-theme='catppuccin-mocha-mauve-standard+default'
 cursor-theme='Bibata-Modern-Classic'
 icon-theme='Tela-circle-purple-dark'
-font-name='Noto Sans 10'
+font-name='Space Grotesk 10'
+monospace-font-name='JetBrains Mono 10'
 EOF
 dconf update || true
 # Apps Qt: esquema de colores Breeze oscuro + iconos Papirus
 [ -f /usr/share/color-schemes/BreezeDark.colors ] && cat /usr/share/color-schemes/BreezeDark.colors >> /etc/xdg/kdeglobals || true
 kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key ColorScheme BreezeDark
 kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Tela-circle-purple-dark
+for k in font menuFont toolBarFont; do kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key $k "Space Grotesk,10,-1,5,50,0,0,0,0,0"; done
+kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key smallestReadableFont "Space Grotesk,8,-1,5,50,0,0,0,0,0"
+kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key fixed "JetBrains Mono,10,-1,5,50,0,0,0,0,0"
 
 # Konsole (respaldo de la terminal): sin barra de menu ni de herramientas, solo la terminal limpia
 sed -i 's|^Exec=konsole\(.*\)$|Exec=konsole --hide-toolbars --hide-menubar\1|' /usr/share/applications/org.kde.konsole.desktop || true

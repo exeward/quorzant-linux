@@ -115,7 +115,7 @@ Scope {
                             anchors.centerIn: parent
                             text: cell.modelData.name
                             color: "#f3f4f6"
-                            font.family: "JetBrains Mono"
+                            font.family: "Space Grotesk"
                             font.pixelSize: 11
                         }
                     }
