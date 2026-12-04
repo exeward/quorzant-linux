@@ -18,6 +18,7 @@ El fondo y el icono de la marca Quorzant no estan cubiertos por Apache-2.0.
 | Componente | Origen | Version | Licencia |
 | --- | --- | --- | --- |
 | Hyprland (+ portal, guiutils) | **COPR de terceros** `pm4rcin/Hyprland` (no esta en los repos oficiales de Fedora 45); se activa solo durante el build | 0.57.2 | BSD-3-Clause |
+| hyprland-plugins (hyprbars), hyprlock, hypridle, hyprpolkitagent | **COPR de terceros** `pm4rcin/Hyprland` (igual que Hyprland) | ver `THIRD-PARTY-RPM.txt` | BSD-3-Clause (segun el proyecto; el RPM lo registra el build) |
 | Waybar, wofi, swaybg, cmatrix, grim, slurp, wl-clipboard, playerctl, brightnessctl, btop, pavucontrol | Repos de Fedora 45 | ver `THIRD-PARTY-RPM.txt` | segun cada RPM |
 | Quickshell (isla dinámica) | Repos de Fedora 45 (`quickshell`) | 0.2.1 | LGPL-3.0 (según el proyecto; el RPM lo registra el build) |
 | JetBrains Mono | Repos de Fedora 45 (`jetbrains-mono-fonts`) | 2.304 | OFL-1.1 |

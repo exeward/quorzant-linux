@@ -118,6 +118,57 @@ safe("animaciones", function()
     hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
 end)
 
+--------------------------------------------------------------
+---- BARRA DE TITULO con botones minimizar / maximizar / cerrar ----
+--------------------------------------------------------------
+-- Plugin hyprbars (paquete hyprland-plugins). Titulo a la izquierda y botones a la derecha,
+-- como en Windows. Los botones se listan de derecha a izquierda: cerrar, maximizar, minimizar.
+-- "Minimizar" manda la ventana al escritorio especial "minimized" (Super+Z lo muestra o oculta).
+safe("hyprbars", function()
+    local loaded = false
+    for _, path in ipairs({
+        "/usr/lib64/hyprland/libhyprbars.so",
+        "/usr/lib/hyprland/libhyprbars.so",
+        "/usr/lib64/hyprland/plugins/libhyprbars.so",
+    }) do
+        if pcall(hl.plugin.load, path) then loaded = true break end
+    end
+    if not loaded then error("libhyprbars.so no encontrado") end
+
+    hl.config({
+        plugin = {
+            hyprbars = {
+                bar_height                = 30,
+                bar_color                 = "rgba(0c0c0f8c)",
+                bar_blur                  = true,
+                col                       = { text = "rgba(e6e6eaff)" },
+                bar_text_font             = "JetBrains Mono",
+                bar_text_size             = 11,
+                bar_text_align            = "left",
+                bar_buttons_alignment     = "right",
+                bar_part_of_window        = true,
+                bar_precedence_over_border = true,
+                bar_padding               = 14,
+                bar_button_padding        = 8,
+                on_double_click = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+            },
+        },
+    })
+
+    hl.plugin.hyprbars.add_button({
+        bg_color = "rgba(ffffff2e)", fg_color = "rgb(ffffff)", size = 16, icon = "x",
+        action = [[hyprctl dispatch 'hl.dsp.window.close()']],
+    })
+    hl.plugin.hyprbars.add_button({
+        bg_color = "rgba(ffffff1f)", fg_color = "rgb(ffffff)", size = 16, icon = "o",
+        action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+    })
+    hl.plugin.hyprbars.add_button({
+        bg_color = "rgba(ffffff1f)", fg_color = "rgb(ffffff)", size = 16, icon = "-",
+        action = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized" })']],
+    })
+end)
+
 ---------------------------------
 ---- CAPAS: vidrio para la barra ----
 ---------------------------------
@@ -139,6 +190,11 @@ safe("arranque", function()
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/dock.jsonc -s " .. quorzant .. "/waybar/dock.css")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec quickshell -p " .. quorzant .. "/island/shell.qml'")
+        -- Menu de clic derecho del escritorio (Quickshell, capa de fondo)
+        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec quickshell -p " .. quorzant .. "/desktopmenu/shell.qml'")
+        -- Bloqueo por inactividad y agente de permisos
+        hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle -c " .. quorzant .. "/hypr/hypridle.conf'")
+        hl.exec_cmd("sh -c '[ -x /usr/libexec/hyprpolkitagent ] && exec /usr/libexec/hyprpolkitagent'")
         -- "Widgets": terminales de vidrio (se acomodan solas en mosaico)
         hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
         hl.exec_cmd(widget .. " -a qz-cava cava -p " .. quorzant .. "/cava/config")
@@ -165,6 +221,8 @@ bind("ALT + F4",                function() return hl.dsp.window.close() end)
 bind(mod .. " + F",             function() return hl.dsp.window.fullscreen() end)
 bind(mod .. " + V",             function() return hl.dsp.window.float({ action = "toggle" }) end)
 bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
+bind(mod .. " + L",             function() return hl.dsp.exec_cmd("hyprlock -c " .. quorzant .. "/hypr/hyprlock.conf") end)
+bind(mod .. " + Z",             function() return hl.dsp.workspace.toggle_special("minimized") end)
 bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
 bind(mod .. " + M",             function() return hl.dsp.exit() end)
 bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd(terminal .. " -e btop") end)

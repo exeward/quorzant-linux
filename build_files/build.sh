@@ -41,6 +41,7 @@ gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 # (mantenido en https://github.com/LionHeartP/hyprlandRPM). Se activa solo durante el build.
 dnf5 -y copr enable pm4rcin/Hyprland
 dnf5 install -y hyprland waybar wofi swaybg foot cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
+dnf5 install -y hyprland-plugins hyprlock hypridle hyprpolkitagent
 dnf5 install -y xdg-desktop-portal-hyprland hyprland-guiutils || true
 dnf5 -y copr disable pm4rcin/Hyprland
 
@@ -105,7 +106,7 @@ sed -i 's/^countme=.*/countme=0/' /etc/yum.repos.d/*.repo 2>/dev/null || true
 
 ### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
 mkdir -p /usr/share/doc/quorzant
-rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg foot cmatrix quickshell > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg foot cmatrix quickshell hyprland-plugins hyprlock hypridle hyprpolkitagent > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
 ### Variante NVIDIA (drivers abiertos via akmods; el kernel NO debe cambiar)
 if [[ "${ENABLE_NVIDIA:-0}" == "1" ]]; then
