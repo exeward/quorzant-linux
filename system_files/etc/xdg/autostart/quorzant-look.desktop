@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Quorzant: aplicar look
-Exec=/usr/libexec/quorzant-look
-OnlyShowIn=KDE;
-NoDisplay=true
-X-KDE-autostart-phase=2

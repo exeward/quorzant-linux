@@ -34,7 +34,6 @@ Con Secure Boot activado hay que enrolar la clave de Universal Blue (`ujust enro
 - **Fedora Project**: Fedora Linux y Fedora Kinoite. "Fedora" es marca registrada de Red Hat, Inc.; este proyecto no está afiliado ni respaldado por Fedora. <https://fedoraproject.org/>
 - **KDE**: KDE Plasma y aplicaciones (Okular, etc.), bajo sus licencias libres (GPL/LGPL, entre otras). <https://kde.org/>
 - **Universal Blue**: imágenes `kinoite-main`, `akmods` y la [image-template](https://github.com/ublue-os/image-template) de la que parte este repo (Apache-2.0). <https://universal-blue.org/>
-- Mozilla Firefox, Papirus, fastfetch y cava se instalan desde los repos de Fedora; starship y Panel Colorizer desde la release oficial de sus autores (ver `THIRD-PARTY.md`), cada uno con su propia licencia.
 - Todo el software incluido conserva su licencia original. Este repositorio se distribuye bajo Apache-2.0 (ver `LICENSE`), **excepto** la marca Quorzant (nombre, logo y fondo en `system_files/usr/share/`), que no queda cubierta por esa licencia.
 
 ## Cambios de v0.2
@@ -42,7 +41,6 @@ Con Secure Boot activado hay que enrolar la clave de Universal Blue (`ujust enro
 - Firefox como RPM (politica de telemetria en `/etc/firefox/policies`), navegador predeterminado y anclado al dock.
 - Ya no hay Flatpaks al primer inicio (Okular y Deja Dup quedaron fuera de la imagen).
 - Look: monocromo con vidrio (blur), barra superior y dock flotantes, widgets de escritorio, Konsole "Quorzant", Papirus-Dark, fastfetch y starship en la terminal.
-- Paneles y widgets se aplican una vez por usuario al iniciar sesion (`/usr/libexec/quorzant-look`).
 - Hostname por defecto `quorzant` y fondo de Quorzant en bloqueo e inicio de sesion (Plasma Login Manager).
 - Atajos estilo Windows: Meta+E (archivos), Ctrl+Shift+Esc (monitor del sistema), Meta+Shift+S (captura), Meta+Tab (vista general).
 
@@ -50,4 +48,12 @@ Con Secure Boot activado hay que enrolar la clave de Universal Blue (`ujust enro
 
 - **Terminal:** kitty es la predeterminada (Ctrl+C = copiar si hay seleccion o interrumpir, Ctrl+V = pegar). Konsole sigue instalada y conserva Ctrl+Shift+C/V: reasignar sus Ctrl+C/A romperia SIGINT y readline.
 - **Esquinas redondeadas en ventanas:** no aplicado. Opciones: efecto KWin "ShapeCorners" (KDE Store) o decoracion de ventana con esquinas redondeadas; hay que probarlo en Plasma 6.8 antes de adoptarlo.
-- Widgets de CPU/memoria y Panel Colorizer: incluidos pero sin verificar visualmente en una instalacion nueva.
+
+## Cambios de v0.3
+
+- **Escritorio Quorzant sobre Hyprland** (sesion "Quorzant (Hyprland)"): mosaico con huecos, esquinas squircle, vidrio con blur y animaciones con resorte. La configuracion esta en Lua (`/usr/share/quorzant/hypr/hyprland.lua`).
+- Barra superior de Waybar (escritorios como puntos, reloj con fecha, grupo de estado), dock flotante estilo Apple y lanzador wofi con vidrio.
+- **Isla dinamica** (Quickshell): capsula que se expande con resorte para volumen, musica y notificaciones.
+- Widgets como terminales de vidrio (foot): fastfetch con logo propio, cava y cmatrix.
+- Plasma queda instalado solo como sesion de respaldo, sin personalizacion propia; se retirara cambiando la base a una imagen sin KDE cuando Hyprland este validado en hardware real.
+- Requiere aceleracion 3D en maquinas virtuales (en VirtualBox: Pantalla > "Habilitar aceleracion 3D"), si no Hyprland aborta al iniciar.
