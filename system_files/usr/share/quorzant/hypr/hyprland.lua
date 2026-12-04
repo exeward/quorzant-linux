@@ -17,7 +17,7 @@ end
 local wallpaper = "/usr/share/wallpapers/QuorzantMono/contents/images/3840x2160.jpg"
 local quorzant  = "/usr/share/quorzant"
 local terminal  = "kitty"
-local widget    = "kitty --config " .. quorzant .. "/kitty/widget.conf"
+local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
 
 ------------------
 ---- MONITORES ----
@@ -138,9 +138,9 @@ safe("arranque", function()
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
         -- "Widgets": terminales de vidrio (se acomodan solas en mosaico)
-        hl.exec_cmd(widget .. " --class qz-fetch -e sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
-        hl.exec_cmd(widget .. " --class qz-cava -e cava -p " .. quorzant .. "/cava/config")
-        hl.exec_cmd(widget .. " --class qz-matrix -e cmatrix -b -C white")
+        hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
+        hl.exec_cmd(widget .. " -a qz-cava cava -p " .. quorzant .. "/cava/config")
+        hl.exec_cmd(widget .. " -a qz-matrix cmatrix -b -C white")
     end)
 end)
 

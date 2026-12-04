@@ -97,7 +97,7 @@ kpackagetool6 --type Plasma/Applet --global --install /tmp/panel-colorizer.plasm
 # Hyprland NO esta en los repos oficiales de Fedora 45: viene del COPR de terceros pm4rcin/Hyprland
 # (mantenido en https://github.com/LionHeartP/hyprlandRPM). Se activa solo durante el build.
 dnf5 -y copr enable pm4rcin/Hyprland
-dnf5 install -y hyprland waybar wofi swaybg cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
+dnf5 install -y hyprland waybar wofi swaybg foot cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
 dnf5 install -y xdg-desktop-portal-hyprland hyprland-guiutils || true
 dnf5 -y copr disable pm4rcin/Hyprland
 
@@ -112,7 +112,7 @@ fc-cache -f
 
 ### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
 mkdir -p /usr/share/doc/quorzant
-rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg cmatrix > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg foot cmatrix > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
 ### Atajos estilo Windows (globales de KDE; Alt+Tab, Alt+F4, Meta+D, Meta+L y Meta+Izq/Der ya son los de KDE)
 $KW --file /etc/xdg/kglobalshortcutsrc --group services --group org.kde.dolphin.desktop --key _launch "Meta+E"
