@@ -10,38 +10,56 @@ window#waybar {
     color: #e6e6ea;
 }
 
+/* Tres islas: escritorios | reloj | estado. Todas con el mismo vidrio. */
 #workspaces,
 #clock,
-#cpu,
-#memory,
-#temperature,
-#pulseaudio,
-#network,
-#tray {
+#stats {
     background: rgba(12, 12, 15, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.10);
-    border-radius: 12px;
-    padding: 0 10px;
-    margin: 0 2px;
+    border-radius: 14px;
+    padding: 0 12px;
 }
 
 #workspaces {
-    padding: 0 4px;
+    padding: 0 6px;
 }
 
+/* Escritorios como puntos: el activo se ve lleno */
 #workspaces button {
-    color: #8a8a94;
-    padding: 0 8px;
-    border-radius: 10px;
+    color: #6c6c76;
+    padding: 0 5px;
+    margin: 0;
     background: transparent;
+    border-radius: 10px;
+    font-size: 11px;
 }
 
 #workspaces button.active {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.16);
 }
 
-#temperature.critical {
+#workspaces button:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.10);
+}
+
+#clock {
+    font-weight: bold;
+    letter-spacing: 0.3px;
+}
+
+/* Modulos del grupo de estado: sin caja propia, separados por espacio */
+#cpu,
+#memory,
+#pulseaudio,
+#network,
+#tray {
+    background: transparent;
+    padding: 0 7px;
+    margin: 0;
+    color: #d6d6dc;
+}
+
+#pulseaudio.muted {
+    color: #8a8a94;
 }
