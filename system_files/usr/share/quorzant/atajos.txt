@@ -7,7 +7,10 @@ Alt + F4             Cerrar ventana
 Super + F            Pantalla completa
 Super + V            Ventana flotante
 Super + J            Cambiar division del mosaico
-Super + Flechas      Mover el foco entre ventanas
+Super + Izq. / Der.    Acoplar ventana a la mitad izquierda / derecha
+Super + Arriba       Maximizar (alternar)
+Super + Abajo        Centrar y restaurar tamano
+Alt + Tab            Cambiar de ventana
 Super + 1..5         Ir al escritorio 1..5
 Super + Shift + 1..5 Mandar ventana al escritorio 1..5
 Super + Z            Mostrar ventanas minimizadas

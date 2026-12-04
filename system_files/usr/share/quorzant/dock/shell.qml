@@ -10,12 +10,13 @@ ShellRoot {
 
     readonly property string icons: "file:///usr/share/icons/Papirus-Dark/64x64/apps/"
     readonly property var apps: [
-        { name: "Archivos",  icon: "system-file-manager.svg",     cmd: "dolphin",                appId: "org.kde.dolphin" },
-        { name: "Terminal",  icon: "kitty.svg",                   cmd: "kitty",                  appId: "kitty" },
-        { name: "Firefox",   icon: "org.mozilla.firefox.svg",     cmd: "firefox",                appId: "firefox" },
-        { name: "Tareas",    icon: "utilities-system-monitor.svg", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
-        { name: "Software",  icon: "plasmadiscover.svg",          cmd: "plasma-discover",        appId: "org.kde.discover" },
-        { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
+        { name: "Terminal", icon: "kitty.svg",                    cmd: "kitty",           appId: "kitty" },
+        { name: "Firefox",  icon: "org.mozilla.firefox.svg",      cmd: "firefox",         appId: "firefox" },
+        { name: "Archivos", icon: "system-file-manager.svg",      cmd: "dolphin",         appId: "org.kde.dolphin" },
+        { name: "Steam",    icon: "steam.svg",                    cmd: "sh -c 'command -v steam >/dev/null && exec steam; exec quorzant-control'", appId: "steam" },
+        { name: "Tareas",   icon: "utilities-system-monitor.svg", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
+        { name: "Control",  icon: "security-high.svg",            cmd: "quorzant-control", appId: "org.quorzant.Control" },
+        { name: "Ajustes",  icon: "preferences-system.svg",       cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
     ]
 
     function isRunning(appId) {
@@ -53,9 +54,9 @@ ShellRoot {
                 width: parent.width
                 height: 62
                 radius: 22
-                color: "#d90b0a12"
+                color: "#d913111c"
                 border.width: 1
-                border.color: "#44a78bfa"
+                border.color: "#668b5cf6"
             }
 
             property real mx: -1000
@@ -106,9 +107,9 @@ ShellRoot {
                         width: label.implicitWidth + 16
                         height: 22
                         radius: 8
-                        color: "#e60b0a12"
+                        color: "#f213111c"
                         border.width: 1
-                        border.color: "#44a78bfa"
+                        border.color: "#668b5cf6"
                         Text {
                             id: label
                             anchors.centerIn: parent

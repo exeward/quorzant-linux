@@ -159,22 +159,22 @@ safe("hyprbars", function()
                 bar_precedence_over_border = true,
                 bar_padding               = 14,
                 bar_button_padding        = 8,
-                on_double_click = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+                on_double_click = "/usr/libexec/quorzant-win max",
             },
         },
     })
 
     hl.plugin.hyprbars.add_button({
         bg_color = "rgba(ef444455)", fg_color = "rgb(ffffff)", size = 16, icon = "x",
-        action = [[hyprctl dispatch 'hl.dsp.window.close()']],
+        action = "/usr/libexec/quorzant-win close",
     })
     hl.plugin.hyprbars.add_button({
         bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "o",
-        action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+        action = "/usr/libexec/quorzant-win max",
     })
     hl.plugin.hyprbars.add_button({
         bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "-",
-        action = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized" })']],
+        action = "/usr/libexec/quorzant-win min",
     })
 end)
 
@@ -191,6 +191,12 @@ safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-wofi-glass",  match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
+end)
+
+-- Todas las ventanas: flotantes, centradas y de tamano comodo (estilo escritorio tradicional).
+-- Las reglas de abajo (widgets, apps propias) las pisan.
+safe("reglas globales", function()
+    hl.window_rule({ name = "qz-float-all", match = { class = ".*" }, float = true, center = true, size = "(monitor_w*0.75) (monitor_h*0.78)" })
 end)
 
 safe("reglas apps", function()
@@ -213,9 +219,9 @@ safe("arranque", function()
     hl.on("hyprland.start", function()
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Dock inferior (nwg-dock-hyprland; si falta, el dock propio) y centro de notificaciones (swaync)
+        -- Dock con zoom estilo macOS (Quickshell) y centro de notificaciones (swaync)
         hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
-        hl.exec_cmd("/usr/libexec/quorzant-dock")
+        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/dock/shell.qml'")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/island/shell.qml'")
         -- Menu de clic derecho del escritorio (Quickshell, capa de fondo)
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/desktopmenu/shell.qml'")
@@ -267,10 +273,11 @@ bind(mod .. " + I",             function() return hl.dsp.exec_cmd("env QT_QUICK_
 bind(mod .. " + N",             function() return hl.dsp.exec_cmd("swaync-client -t -sw") end)
 bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'wofi --dmenu -i -p Atajos -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css < " .. quorzant .. "/atajos.txt'") end)
 
-bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)
-bind(mod .. " + right", function() return hl.dsp.focus({ direction = "right" }) end)
-bind(mod .. " + up",    function() return hl.dsp.focus({ direction = "up" }) end)
-bind(mod .. " + down",  function() return hl.dsp.focus({ direction = "down" }) end)
+bind(mod .. " + left",  function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-left") end)
+bind(mod .. " + right", function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-right") end)
+bind(mod .. " + up",    function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win max") end)
+bind(mod .. " + down",  function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win center") end)
+bind("ALT + TAB",               function() return hl.dsp.window.cycle_next() end)
 
 for i = 1, 5 do
     bind(mod .. " + " .. i,            function() return hl.dsp.focus({ workspace = i }) end)

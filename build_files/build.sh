@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-dock /usr/bin/quorzant-control
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-win /usr/bin/quorzant-control
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -115,7 +115,7 @@ done
 
 ### Centro de notificaciones, dock y herramientas del panel de control (repos oficiales de Fedora)
 dnf5 install -y SwayNotificationCenter kvantum python3-gobject libadwaita gtk4 unzip
-dnf5 install -y nwg-dock-hyprland || echo "AVISO: nwg-dock-hyprland no disponible; se usa el dock propio"
+
 
 ### Tema unificado "Quorzant Violeta": Catppuccin Mocha Mauve (GTK + Kvantum), Papirus violeta, cursor Bibata
 # Todo son lanzamientos oficiales de cada autor, con version fija y SHA256 verificado.

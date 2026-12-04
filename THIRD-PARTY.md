@@ -37,7 +37,6 @@ Todo se instala sin modificar: lanzamientos oficiales con version fija y SHA256 
 | Bibata Modern Classic v2.0.7 | github.com/ful1e5/Bibata_Cursor | GPL-3.0 | Cursor |
 | papirus-folders v1.14.0 | github.com/PapirusDevelopmentTeam/papirus-folders | GPL-3.0 | Carpetas violeta de Papirus |
 | SwayNotificationCenter | Fedora | GPL-3.0 | Notificaciones y panel de controles |
-| nwg-dock-hyprland | Fedora | MIT | Dock |
 | Kvantum, libadwaita, GTK4, Python GObject | Fedora | GPL/LGPL | Temas y app `quorzant-control` |
 
-Los CSS de swaync y del dock (`usr/share/quorzant/swaync`, `usr/share/quorzant/nwg-dock`) y el fondo `quorzant-aurora.png` son propios de Quorzant.
+Los CSS de swaync (`usr/share/quorzant/swaync`) y el dock con zoom y el fondo `quorzant-aurora.png` son propios de Quorzant.

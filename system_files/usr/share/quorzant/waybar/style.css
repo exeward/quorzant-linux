@@ -11,16 +11,16 @@ window#waybar {
 }
 
 /* Tres islas: escritorios | reloj | estado. Todas con el mismo vidrio. */
-#workspaces,
-#clock,
-#stats {
+box#workspaces,
+label#clock,
+box#stats {
     background: rgba(19, 17, 28, 0.55);
-    border: 1px solid rgba(167, 139, 250, 0.26);
+    border: 1px solid #27223b;
     border-radius: 14px;
     padding: 0 12px;
 }
 
-#workspaces {
+box#workspaces {
     padding: 0 6px;
 }
 
@@ -43,7 +43,7 @@ window#waybar {
     background: rgba(167, 139, 250, 0.26);
 }
 
-#clock {
+label#clock {
     font-weight: bold;
     letter-spacing: 0.3px;
 }
@@ -63,3 +63,11 @@ window#waybar {
 #pulseaudio.muted {
     color: #9ca3af;
 }
+
+/* Un solo borde: las cajas contenedoras de cada modulo no llevan borde ni fondo propios */
+box#clock, .modules-center, .modules-left, .modules-right {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+label#clock:hover, box#workspaces:hover, box#stats:hover { border-color: #8b5cf6; }
