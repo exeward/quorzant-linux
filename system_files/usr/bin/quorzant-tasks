@@ -2,6 +2,15 @@
 """Quorzant: Administrador de tareas (GTK4 + libadwaita), diseno Quorzant Violet.
 Barra lateral con 7 secciones: Procesos, Rendimiento, Historial, Aplicaciones, Usuarios, Detalles y Servicios.
 Todo sale del sistema (/proc, hyprctl, systemctl): no hay datos de ejemplo."""
+# En maquinas virtuales GTK4 necesita renderizado por software
+import os as _os
+import subprocess as _sp
+try:
+    if _sp.run(["systemd-detect-virt", "--quiet"]).returncode == 0:
+        _os.environ.setdefault("GSK_RENDERER", "cairo")
+except OSError:
+    pass
+
 import json
 import os
 import pwd

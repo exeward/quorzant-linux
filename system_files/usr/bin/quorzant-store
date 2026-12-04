@@ -1,6 +1,15 @@
 #!/usr/bin/python3
 """Quorzant: Tienda (GTK4 + libadwaita), diseno Quorzant Violet. Catalogo curado de apps de Flathub.
 Instala, abre y quita con flatpak (por usuario, sin permisos de administrador). Lo instalado sale de `flatpak list`."""
+# En maquinas virtuales GTK4 necesita renderizado por software
+import os as _os
+import subprocess as _sp
+try:
+    if _sp.run(["systemd-detect-virt", "--quiet"]).returncode == 0:
+        _os.environ.setdefault("GSK_RENDERER", "cairo")
+except OSError:
+    pass
+
 import subprocess
 import sys
 

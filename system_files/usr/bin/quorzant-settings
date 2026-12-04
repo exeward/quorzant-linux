@@ -3,6 +3,15 @@
 Pantalla de inicio en cuadricula con buscador y tarjetas; cada tarjeta abre su seccion.
 "Cuentas" muestra el perfil estilo Discord (banner PNG/JPG/GIF animado, avatar con anillo violeta,
 insignias) y su editor; todo se guarda en ~/.config/quorzant/profile.json."""
+# En maquinas virtuales GTK4 necesita renderizado por software
+import os as _os
+import subprocess as _sp
+try:
+    if _sp.run(["systemd-detect-virt", "--quiet"]).returncode == 0:
+        _os.environ.setdefault("GSK_RENDERER", "cairo")
+except OSError:
+    pass
+
 import glob
 import json
 import math
