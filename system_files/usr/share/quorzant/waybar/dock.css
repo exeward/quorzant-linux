@@ -12,14 +12,14 @@ window#waybar {
 #qzdock {
     background: rgba(12, 12, 15, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 28px;
-    padding: 10px 16px;
+    border-radius: 22px;
+    padding: 5px 12px;
 }
 
 #image {
-    padding: 4px 8px;
+    padding: 3px 6px;
     margin: 0 3px;
-    border-radius: 18px;
+    border-radius: 14px;
     background: transparent;
 }
 
@@ -29,14 +29,14 @@ window#waybar {
 
 #custom-sep {
     min-width: 1px;
-    margin: 10px 10px;
+    margin: 8px 8px;
     background: rgba(255, 255, 255, 0.22);
 }
 
 #taskbar button {
-    padding: 4px 8px;
+    padding: 3px 6px;
     margin: 0 3px;
-    border-radius: 18px;
+    border-radius: 14px;
     background: transparent;
 }
 

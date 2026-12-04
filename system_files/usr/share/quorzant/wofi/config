@@ -1,11 +1,11 @@
 mode=drun
 show=drun
-width=560
-height=420
+width=440
+height=320
 location=center
 prompt=Buscar
 allow_images=true
-image_size=36
+image_size=26
 insensitive=true
 no_actions=true
 hide_scroll=true
