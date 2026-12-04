@@ -29,7 +29,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 CSS = b"""
 @define-color accent_bg_color #9d6bff;
 @define-color accent_color #c2a3ff;
-@define-color window_bg_color rgba(23, 13, 42, 0.97);
+@define-color window_bg_color #170d2a;
 @define-color view_bg_color transparent;
 @define-color headerbar_bg_color rgba(11, 10, 18, 0.90);
 @define-color card_bg_color rgba(255, 255, 255, 0.05);
@@ -95,6 +95,21 @@ def secure_boot():
         except OSError:
             return None
     return False if os.path.isdir("/sys/firmware/efi") else None
+
+
+def logo_pic(size):
+    """Logo escalado a un tamano fijo (Gtk.Picture ignora el tamano pedido)."""
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale("/usr/share/quorzant/logo/quorzant-logo.png", size, size, True)
+        pic = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(pb))
+    except GLib.Error:
+        pic = Gtk.Picture()
+    pic.set_size_request(size, size)
+    pic.set_halign(Gtk.Align.CENTER)
+    pic.set_valign(Gtk.Align.CENTER)
+    pic.set_hexpand(False)
+    pic.set_vexpand(False)
+    return pic
 
 
 def button_row(title, subtitle, label, cmd, suggested=False):
@@ -351,10 +366,7 @@ class Settings(Adw.Application):
         side.add_css_class("side")
         user = os.environ.get("USER", "quorzant")
         head = Gtk.Box(spacing=10, margin_bottom=10, margin_start=6, margin_top=4)
-        av = Gtk.Picture.new_for_filename("/usr/share/quorzant/logo/quorzant-logo.png")
-        av.set_size_request(34, 34)
-        av.set_can_shrink(True)
-        head.append(av)
+        head.append(logo_pic(34))
         hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
         hv.append(Gtk.Label(label=user, xalign=0))
         sub = Gtk.Label(label="Cuenta local", xalign=0)
@@ -424,10 +436,7 @@ class Settings(Adw.Application):
     def p_sistema_view(self):
         page = Adw.PreferencesPage()
         g0 = Adw.PreferencesGroup()
-        logo = Gtk.Picture.new_for_filename("/usr/share/quorzant/logo/quorzant-logo.png")
-        logo.set_size_request(96, 96)
-        logo.set_halign(Gtk.Align.CENTER)
-        logo.set_can_shrink(True)
+        logo = logo_pic(96)
         title = Gtk.Label(label="Quorzant Linux")
         title.add_css_class("title-2")
         tag = Gtk.Label(label="Rendimiento · Privacidad · Libertad")

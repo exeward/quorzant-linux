@@ -22,7 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 CSS = b"""
 @define-color accent_bg_color #9d6bff;
 @define-color accent_color #c2a3ff;
-@define-color window_bg_color rgba(23, 13, 42, 0.97);
+@define-color window_bg_color #170d2a;
 @define-color view_bg_color transparent;
 @define-color window_fg_color #f2f3f5;
 window, .background { font-family: "Plus Jakarta Sans"; }
