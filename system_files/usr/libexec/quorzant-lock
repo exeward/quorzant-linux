@@ -1,7 +1,4 @@
 #!/bin/sh
-# Quorzant: bloquea la pantalla con Hyprlock usando tu perfil (avatar, banner y nombre).
+# Quorzant: bloquea la pantalla con Hyprlock (diseno Quorzant Violet).
 pidof hyprlock >/dev/null 2>&1 && exit 0
-/usr/libexec/quorzant-lockconf 2>/dev/null
-CONF="$HOME/.config/quorzant/hyprlock.conf"
-[ -s "$CONF" ] || CONF=/usr/share/quorzant/hypr/hyprlock.conf
-exec hyprlock -c "$CONF"
+exec hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf
