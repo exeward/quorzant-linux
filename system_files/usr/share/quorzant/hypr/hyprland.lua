@@ -111,21 +111,28 @@ end)
 ---- ANIMACIONES: cubic-bezier(.22,1,.36,1) como en la demo ----
 --------------------------------------------------------------
 safe("curvas", function()
-    hl.curve("suave", { type = "bezier", points = { {0.22, 1}, {0.36, 1} } })
+    hl.curve("qzSoft", { type = "spring", mass = 1, stiffness = 150, damping = 24 })
+    hl.curve("qzOut",  { type = "bezier", points = { {0.22, 1}, {0.36, 1} } }) -- curva de la demo
+    hl.curve("qzFade", { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
+    hl.curve("qzSnap", { type = "bezier", points = { {0.2, 0.9}, {0.3, 1} } })
 end)
 
 safe("animaciones", function()
     hl.animation({ leaf = "global",           enabled = true, speed = 10,  bezier = "default" })
-    hl.animation({ leaf = "windows",          enabled = true, speed = 4.5, bezier = "suave" })
-    hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4.5, bezier = "suave", style = "popin 90%" })
-    hl.animation({ leaf = "windowsOut",       enabled = true, speed = 4.0, bezier = "suave", style = "popin 90%" })
-    hl.animation({ leaf = "windowsMove",      enabled = true, speed = 4.5, bezier = "suave" })
-    -- minimizar: la ventana baja hacia el dock
-    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4.5, bezier = "suave", style = "slidefadevert 20%" })
-    hl.animation({ leaf = "fade",             enabled = true, speed = 4,   bezier = "suave" })
-    hl.animation({ leaf = "border",           enabled = true, speed = 5,   bezier = "suave" })
-    hl.animation({ leaf = "layers",           enabled = true, speed = 3,   bezier = "suave", style = "fade" })
-    hl.animation({ leaf = "workspaces",       enabled = true, speed = 5,   bezier = "suave", style = "slide" })
+    hl.animation({ leaf = "windows",          enabled = true, speed = 1.8, bezier = "qzSnap" })
+    hl.animation({ leaf = "windowsIn",        enabled = true, speed = 1.8, bezier = "qzSnap", style = "popin 90%" })
+    hl.animation({ leaf = "windowsOut",       enabled = true, speed = 1.8, bezier = "qzSnap", style = "popin 90%" })
+    hl.animation({ leaf = "windowsMove",      enabled = true, speed = 1.8, bezier = "qzSnap" })
+    -- minimizar: la ventana baja hacia el escritorio especial
+    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.8, bezier = "qzSnap", style = "slidefadevert 20%" })
+    hl.animation({ leaf = "fadeIn",           enabled = true, speed = 3.0, bezier = "qzFade" })
+    hl.animation({ leaf = "fadeOut",          enabled = true, speed = 2.6, bezier = "qzFade" })
+    hl.animation({ leaf = "fade",             enabled = true, speed = 3.0, bezier = "qzFade" })
+    hl.animation({ leaf = "border",           enabled = true, speed = 5,   bezier = "qzOut" })
+    hl.animation({ leaf = "layers",           enabled = true, speed = 4,   bezier = "qzOut" })
+    hl.animation({ leaf = "layersIn",         enabled = true, speed = 4.2, spring = "qzSoft", style = "slide" })
+    hl.animation({ leaf = "layersOut",        enabled = true, speed = 3,   bezier = "qzOut",  style = "slide" })
+    hl.animation({ leaf = "workspaces",       enabled = true, speed = 4.4, spring = "qzSoft", style = "slide" })
 end)
 
 --------------------------------------------------------------
