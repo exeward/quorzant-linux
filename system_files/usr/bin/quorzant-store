@@ -22,7 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 CSS = b"""
 @define-color accent_bg_color #9d6bff;
 @define-color accent_color #c2a3ff;
-@define-color window_bg_color rgba(23, 13, 42, 0.88);
+@define-color window_bg_color rgba(23, 13, 42, 0.97);
 @define-color view_bg_color transparent;
 @define-color window_fg_color #f2f3f5;
 window, .background { font-family: "Plus Jakarta Sans"; }
@@ -30,6 +30,7 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
 .side row:selected { background: #9d6bff; color: white; }
 .side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
+.lucide { font-family: "lucide"; font-size: 15px; color: white; }
 .ptitle { font-size: 22px; font-weight: 800; }
 .sect { font-size: 15px; font-weight: 800; margin-top: 10px; }
 .dim { color: #a99bc4; font-size: 11px; }
@@ -61,6 +62,7 @@ APPS = [
     ("org.keepassxc.KeePassXC", "KeePassXC", "Contraseñas sin nube", "seguridad", "dialog-password-symbolic", "#3fc98a"),
     ("org.signal.Signal", "Signal", "Mensajería privada", "seguridad", "mail-message-new-symbolic", "#3f8ae0"),
 ]
+GLYPH = {"inicio":"","juegos":"","trabajo":"","multimedia":"","seguridad":"","biblioteca":"","actualizaciones":""}
 SECTIONS = [
     ("inicio", "Inicio", "go-home-symbolic", "#8b8dff"),
     ("juegos", "Juegos", "applications-games-symbolic", "#e0529c"),
@@ -116,7 +118,9 @@ class Store(Adw.Application):
             cp = Gtk.CssProvider()
             cp.load_from_data((".c_%s { background: %s; border-radius: 8px; }" % (key, color)).encode())
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-            chip.append(Gtk.Image(icon_name=icon))
+            gl = Gtk.Label(label=GLYPH[key])
+            gl.add_css_class("lucide")
+            chip.append(gl)
             box.append(chip)
             box.append(Gtk.Label(label=name, xalign=0))
             row.set_child(box)
@@ -258,7 +262,9 @@ class Store(Adw.Application):
         cp = Gtk.CssProvider()
         cp.load_from_data((".%s { background: %s; border-radius: 13px; }" % (cls, color)).encode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        chip.append(Gtk.Image(icon_name=icon, pixel_size=22))
+        gl = Gtk.Label(label=GLYPH.get(_cat, GLYPH["juegos"]))
+        gl.add_css_class("lucide")
+        chip.append(gl)
         box.append(chip)
         txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
         n = Gtk.Label(label=name, xalign=0)

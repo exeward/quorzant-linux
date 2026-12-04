@@ -28,7 +28,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 CSS = b"""
 @define-color accent_bg_color #9d6bff;
 @define-color accent_color #c2a3ff;
-@define-color window_bg_color rgba(23, 13, 42, 0.88);
+@define-color window_bg_color rgba(23, 13, 42, 0.97);
 @define-color view_bg_color transparent;
 @define-color window_fg_color #f2f3f5;
 window, .background { font-family: "Plus Jakarta Sans"; }
@@ -37,6 +37,7 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .side row:selected { background: #9d6bff; color: white; }
 .side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
 .colhead { color: #a99bc4; font-size: 11px; }
+.lucide { font-family: "lucide"; font-size: 15px; }
 .big { font-size: 20px; font-weight: 800; }
 .mono { font-family: "JetBrains Mono"; font-size: 11px; }
 .dim { color: #a99bc4; }
@@ -54,6 +55,7 @@ TICKS = os.sysconf("SC_CLK_TCK")
 PAGE = os.sysconf("SC_PAGE_SIZE")
 NCPU = os.cpu_count() or 1
 MY_UID = os.getuid()
+GLYPH = {"Procesos":"","Rendimiento":"","Historial":"","Aplicaciones":"","Usuarios":"","Detalles":"","Servicios":""}
 SECTIONS = [
     ("Procesos", "view-list-symbolic"),
     ("Rendimiento", "utilities-system-monitor-symbolic"),
@@ -252,7 +254,9 @@ class Tasks(Adw.Application):
         for name, icon in SECTIONS:
             row = Gtk.ListBoxRow()
             box = Gtk.Box(spacing=10)
-            box.append(Gtk.Image(icon_name=icon))
+            gl = Gtk.Label(label=GLYPH[name])
+            gl.add_css_class("lucide")
+            box.append(gl)
             box.append(label(name))
             row.set_child(box)
             side.append(row)
