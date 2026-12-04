@@ -40,7 +40,16 @@ Scope {
         }
     }
 
+    readonly property string iconDir: "file:///usr/share/icons/Quorzant/scalable/apps/"
+
+    // Iconos propios del tema para las apps del sistema; el resto usa su icono oficial
     function iconFor(w) {
+        const id = (w.appId || "").toLowerCase()
+        if (/konsole|kitty|foot|terminal/.test(id)) return iconDir + "utilities-terminal.svg"
+        if (/dolphin|nautilus|files/.test(id)) return iconDir + "system-file-manager.svg"
+        if (/firefox|chrom|brave/.test(id)) return iconDir + "web-browser.svg"
+        if (/settings|systemsettings/.test(id)) return iconDir + "preferences-system.svg"
+        if (/tasks|monitor|btop/.test(id)) return iconDir + "utilities-system-monitor.svg"
         const e = DesktopEntries.heuristicLookup(w.appId)
         return "image://icon/" + ((e && e.icon) ? e.icon : (w.appId || "application-x-executable"))
     }
