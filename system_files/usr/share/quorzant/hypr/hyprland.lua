@@ -102,6 +102,18 @@ safe("config", function()
     })
 end)
 
+-- Maquina virtual: sin desenfoque, sin sombras y sin animaciones. El GL virtual es lento y todo se siente trabado;
+-- en un equipo real se mantiene el diseno completo.
+safe("modo virtual", function()
+    local virt = os.execute("systemd-detect-virt --quiet")
+    if virt == true or virt == 0 then
+        hl.config({
+            decoration = { blur = { enabled = false }, shadow = { enabled = false } },
+            animations = { enabled = false },
+        })
+    end
+end)
+
 -- Resplandor violeta en la ventana activa (si esta version no acepta la clave, queda la sombra neutra)
 safe("sombra activa", function()
     hl.config({ decoration = { shadow = { color = 0x59000000, color_inactive = 0x40000000 } } })
