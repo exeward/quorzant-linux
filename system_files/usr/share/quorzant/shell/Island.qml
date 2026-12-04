@@ -7,7 +7,7 @@ import Quickshell.Services.Mpris
 Scope {
     PanelWindow {
         anchors.top: true
-        margins.top: 11
+        margins.top: 8
         implicitWidth: 760
         implicitHeight: 280
         color: "transparent"
@@ -27,6 +27,7 @@ Scope {
             playing: player ? player.isPlaying : false
             title: player ? player.trackTitle : ""
             artist: player ? player.trackArtist : ""
+            art: player ? player.trackArtUrl : ""
             length: player && player.lengthSupported ? player.length : 0
             onPlayPause: if (player && player.canTogglePlaying) player.togglePlaying()
             onNext: if (player && player.canGoNext) player.next()

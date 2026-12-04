@@ -8,6 +8,7 @@ Item {
     property bool playing: false
     property string title: ""
     property string artist: ""
+    property string art: ""
     property real position: 0
     property real length: 0
     property string msgTitle: ""
@@ -39,11 +40,11 @@ Item {
             Rectangle {
                 id: b
                 required property int index
-                width: 2.5; radius: 2; height: 3; anchors.verticalCenter: parent.verticalCenter
+                width: 2.5; radius: 2; height: [5, 10, 7, 12][index]; anchors.verticalCenter: parent.verticalCenter
                 gradient: Gradient { GradientStop { position: 0; color: "#ff9be0" } GradientStop { position: 1; color: root.accent } }
                 SequentialAnimation on height {
                     running: root.playing; loops: Animation.Infinite
-                    onRunningChanged: if (!running) b.height = 3
+                    onRunningChanged: if (!running) b.height = [5, 10, 7, 12][b.index]
                     PauseAnimation { duration: [0, 200, 400, 100][b.index] }
                     NumberAnimation { to: 14; duration: 350; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 4; duration: 350; easing.type: Easing.InOutSine }
@@ -99,7 +100,7 @@ Item {
                 x: parent.width * (root.hovered ? 0.63 : 0.5) - width / 2
                 Behavior on x { enabled: root.hovered; Anim { duration: 350 } }
                 Text { id: hm; text: Qt.formatDateTime(root.now, "HH:mm"); color: "white"; font { family: root.ui; pixelSize: 13; weight: Font.ExtraBold } }
-                Text { anchors.baseline: hm.baseline; text: Qt.locale("es_AR").toString(root.now, "ddd d").replace(".", ""); color: "#9c8fbb"; font { family: root.ui; pixelSize: 11; weight: Font.DemiBold } }
+                Text { anchors.baseline: hm.baseline; text: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][root.now.getDay()] + " " + root.now.getDate(); color: "#9c8fbb"; font { family: root.ui; pixelSize: 11; weight: Font.DemiBold } }
             }
             Eq { anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } }
         }
@@ -110,7 +111,7 @@ Item {
             opacity: root.mode === "big" ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 250 } }
             Item {
                 visible: root.page === 0; anchors.fill: parent
-                Image { x: 24; y: 20; width: 66; height: 66; source: root.iconDir + "portada.png"; smooth: true; mipmap: true }
+                Image { x: 24; y: 20; width: 66; height: 66; source: root.art !== "" ? root.art : root.iconDir + "portada.png"; fillMode: Image.PreserveAspectCrop; smooth: true; mipmap: true }
                 Column {
                     x: 106; y: 36; width: 290; spacing: 3
                     Text { width: parent.width; elide: Text.ElideRight; text: root.hasMedia ? root.title : "Nada sonando"; color: "white"; font { family: root.ui; pixelSize: 14; weight: Font.Bold } }
