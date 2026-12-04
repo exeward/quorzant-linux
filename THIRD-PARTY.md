@@ -25,3 +25,19 @@ El fondo y el icono de la marca Quorzant no estan cubiertos por Apache-2.0.
 | Nerd Fonts Symbols Only | Release oficial de ryanoasis, URL y SHA256 fijados en `build_files/build.sh` | v3.5.1 | licencias mixtas (MIT y OFL, ver el LICENSE del archivo) |
 
 El logo ASCII de fastfetch y las configuraciones de Waybar, kitty y cava son propios del proyecto (Apache-2.0).
+
+## Tema Quorzant Violeta (v0.5)
+
+Todo se instala sin modificar: lanzamientos oficiales con version fija y SHA256 verificado en `build_files/build.sh`, o RPM de Fedora.
+
+| Componente | Origen | Licencia | Uso |
+|---|---|---|---|
+| Catppuccin GTK (Mocha Mauve) v1.0.3 | github.com/catppuccin/gtk | MIT | Tema GTK |
+| Catppuccin Kvantum (Mocha Mauve), commit 71105d2 | github.com/catppuccin/Kvantum | MIT | Tema Qt |
+| Bibata Modern Classic v2.0.7 | github.com/ful1e5/Bibata_Cursor | GPL-3.0 | Cursor |
+| papirus-folders v1.14.0 | github.com/PapirusDevelopmentTeam/papirus-folders | GPL-3.0 | Carpetas violeta de Papirus |
+| SwayNotificationCenter | Fedora | GPL-3.0 | Notificaciones y panel de controles |
+| nwg-dock-hyprland | Fedora | MIT | Dock |
+| Kvantum, libadwaita, GTK4, Python GObject | Fedora | GPL/LGPL | Temas y app `quorzant-control` |
+
+Los CSS de swaync y del dock (`usr/share/quorzant/swaync`, `usr/share/quorzant/nwg-dock`) y el fondo `quorzant-aurora.png` son propios de Quorzant.

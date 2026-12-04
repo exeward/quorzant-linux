@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Administrador de tareas
+Comment=Procesos y rendimiento
+Exec=env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml
+Icon=utilities-system-monitor
+Categories=System;Monitor;

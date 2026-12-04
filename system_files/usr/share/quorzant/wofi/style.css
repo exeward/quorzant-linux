@@ -4,10 +4,10 @@
 }
 
 window {
-    background: rgba(14, 8, 26, 0.62);
+    background: rgba(19, 17, 28, 0.62);
     border: 1px solid rgba(167, 139, 250, 0.26);
     border-radius: 18px;
-    color: #ece8f8;
+    color: #f3f4f6;
 }
 
 #outer-box {
@@ -45,7 +45,7 @@ window {
 
 #text {
     margin-left: 10px;
-    color: #ece8f8;
+    color: #f3f4f6;
 }
 
 #text:selected {

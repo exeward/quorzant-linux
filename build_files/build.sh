@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-dock /usr/bin/quorzant-control
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -113,17 +113,47 @@ for m in x-scheme-handler/http x-scheme-handler/https text/html; do
     kwriteconfig6 --file /etc/xdg/mimeapps.list --group 'Default Applications' --key "$m" firefox.desktop
 done
 
+### Centro de notificaciones, dock y herramientas del panel de control (repos oficiales de Fedora)
+dnf5 install -y SwayNotificationCenter kvantum python3-gobject libadwaita gtk4 unzip
+dnf5 install -y nwg-dock-hyprland || echo "AVISO: nwg-dock-hyprland no disponible; se usa el dock propio"
+
+### Tema unificado "Quorzant Violeta": Catppuccin Mocha Mauve (GTK + Kvantum), Papirus violeta, cursor Bibata
+# Todo son lanzamientos oficiales de cada autor, con version fija y SHA256 verificado.
+fetch() { # url sha256 destino
+    curl -fsSL -o "$3" "$1"
+    echo "$2  $3" | sha256sum -c -
+}
+fetch "https://github.com/catppuccin/gtk/releases/download/v1.0.3/catppuccin-mocha-mauve-standard%2Bdefault.zip" \
+    cbacdac6161f98c315fb86740e21426ef6dda64f0ad69157cf28f3a1dda446fe /tmp/catppuccin-gtk.zip
+unzip -q -o /tmp/catppuccin-gtk.zip -d /usr/share/themes
+fetch "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" \
+    7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8 /tmp/bibata.tar.xz
+tar -xJf /tmp/bibata.tar.xz -C /usr/share/icons
+fetch "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/v1.14.0/papirus-folders" \
+    b30a6848a00690302accffc050549218b0b114d3178b28bd3a16891817821b06 /usr/bin/papirus-folders
+chmod 0755 /usr/bin/papirus-folders
+papirus-folders -C violet --theme Papirus-Dark || echo "AVISO: papirus-folders no pudo recolorear"
+KV=71105d224fef95dd023691303477ce3eea487457
+mkdir -p /usr/share/Kvantum/catppuccin-mocha-mauve
+fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig" \
+    6a7887331cd38c852c60dc0f62341456ccc45a1670d4c0c22b405790fbdebc5f /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig
+fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.svg" \
+    d9eabcdf2764d114faa5bb74fdaa0a3617184191741a7526d3ebfbd30606c3f8 /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.svg
+mkdir -p /etc/xdg/Kvantum
+printf '[General]\ntheme=catppuccin-mocha-mauve\n' > /etc/xdg/Kvantum/kvantum.kvconfig
+
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
 for v in 3.0 4.0; do
-    printf '[Settings]\ngtk-theme-name=adw-gtk3-dark\ngtk-icon-theme-name=Papirus-Dark\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
+    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Papirus-Dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
 done
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
 printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
 cat > /etc/dconf/db/local.d/00-quorzant <<'EOF'
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
-gtk-theme='adw-gtk3-dark'
+gtk-theme='catppuccin-mocha-mauve-standard+default'
+cursor-theme='Bibata-Modern-Classic'
 icon-theme='Papirus-Dark'
 font-name='Noto Sans 10'
 EOF

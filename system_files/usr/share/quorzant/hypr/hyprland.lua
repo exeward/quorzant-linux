@@ -14,7 +14,7 @@ local function safe(name, fn)
     end
 end
 
-local wallpaper = "/usr/share/wallpapers/QuorzantViolet/contents/images/3840x2160.jpg"
+local wallpaper = "/usr/share/backgrounds/quorzant-aurora.png"
 local quorzant  = "/usr/share/quorzant"
 local terminal  = "kitty"
 local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
@@ -36,6 +36,9 @@ safe("env", function()
     hl.env("HYPRCURSOR_SIZE", "24")
     -- Apps Qt (Dolphin, Ajustes) con el tema oscuro de KDE; GTK lo toma de /etc/gtk-*/settings.ini
     hl.env("QT_QPA_PLATFORMTHEME", "kde")
+    hl.env("QT_STYLE_OVERRIDE", "kvantum")
+    hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+    hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
     hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
     hl.env("XDG_SESSION_TYPE", "wayland")
 end)
@@ -46,19 +49,19 @@ end)
 safe("config", function()
     hl.config({
         general = {
-            gaps_in     = 8,
-            gaps_out    = 14,
-            border_size = 1,
+            gaps_in     = 6,
+            gaps_out    = 12,
+            border_size = 2,
             col = {
-                active_border   = "rgba(a78bfacc)",
-                inactive_border = "rgba(8b5cf622)",
+                active_border   = "rgba(8B5CF6ee)",
+                inactive_border = "rgba(27223Baa)",
             },
             resize_on_border = true,
             layout = "dwindle",
         },
 
         decoration = {
-            rounding       = 18,
+            rounding       = 14,
             rounding_power = 3.5, -- >2 da esquinas "squircle" (curva continua)
             active_opacity   = 1.0,
             inactive_opacity = 0.94,
@@ -72,10 +75,10 @@ safe("config", function()
 
             blur = {
                 enabled  = true,
-                size     = 9,
+                size     = 6,
                 passes   = 3,
                 noise    = 0.02,
-                vibrancy = 0.25,
+                vibrancy = 0.2,
             },
         },
 
@@ -145,9 +148,9 @@ safe("hyprbars", function()
         plugin = {
             hyprbars = {
                 bar_height                = 30,
-                bar_color                 = "rgba(0e081a8c)",
+                bar_color                 = "rgba(0b0a128c)",
                 bar_blur                  = true,
-                col                       = { text = "rgba(ece8f8ff)" },
+                col                       = { text = "rgba(f3f4f6ff)" },
                 bar_text_font             = "JetBrains Mono",
                 bar_text_size             = 11,
                 bar_text_align            = "left",
@@ -178,6 +181,12 @@ end)
 ---------------------------------
 ---- CAPAS: vidrio para la barra ----
 ---------------------------------
+-- Borde con degradado violeta (si esta version no acepta la forma de tabla, queda el color solido de arriba)
+safe("bordes", function()
+    local ok = pcall(hl.config, { general = { col = { active_border = { colors = { "rgba(8B5CF6ee)", "rgba(A855F7ee)" }, angle = 45 } } } })
+    if not ok then pcall(hl.config, { general = { col = { active_border = "rgba(8B5CF6ee) rgba(A855F7ee) 45deg" } } }) end
+end)
+
 safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
@@ -204,8 +213,9 @@ safe("arranque", function()
     hl.on("hyprland.start", function()
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Dock con zoom estilo Apple (Quickshell)
-        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/dock/shell.qml'")
+        -- Dock inferior (nwg-dock-hyprland; si falta, el dock propio) y centro de notificaciones (swaync)
+        hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
+        hl.exec_cmd("/usr/libexec/quorzant-dock")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/island/shell.qml'")
         -- Menu de clic derecho del escritorio (Quickshell, capa de fondo)
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/desktopmenu/shell.qml'")
@@ -254,6 +264,7 @@ bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -
 bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css | cliphist decode | wl-copy'") end)
 bind(mod .. " + X",             function() return hl.dsp.exec_cmd("wlogout -b 4") end)
 bind(mod .. " + I",             function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/settings/shell.qml") end)
+bind(mod .. " + N",             function() return hl.dsp.exec_cmd("swaync-client -t -sw") end)
 bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'wofi --dmenu -i -p Atajos -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css < " .. quorzant .. "/atajos.txt'") end)
 
 bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)

@@ -1,0 +1,245 @@
+#!/usr/bin/python3
+"""Quorzant Control Center: privacidad, modo gaming (EAC v2) y sistema, en una ventana liviana.
+Python + GTK4 + libadwaita. Los cambios que necesitan permisos de administrador piden la clave con pkexec."""
+import glob
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+
+CSS = b"""
+@define-color accent_bg_color #8b5cf6;
+@define-color accent_color #a855f7;
+@define-color window_bg_color #0b0a12;
+@define-color view_bg_color #0b0a12;
+@define-color headerbar_bg_color #0b0a12;
+@define-color card_bg_color #13111c;
+@define-color window_fg_color #f3f4f6;
+.ok { color: #4ade80; }
+.bad { color: #f87171; }
+"""
+
+NM_FILE = "/etc/NetworkManager/conf.d/90-quorzant-mac.conf"
+DOT_FILE = "/etc/systemd/resolved.conf.d/90-quorzant-dot.conf"
+
+
+def read(path, default=""):
+    try:
+        with open(path, "r", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def secure_boot():
+    for p in glob.glob("/sys/firmware/efi/efivars/SecureBoot-*"):
+        try:
+            with open(p, "rb") as f:
+                return f.read()[-1:] == b"\x01"
+        except OSError:
+            return None
+    return False if os.path.isdir("/sys/firmware/efi") else None
+
+
+def tpm2():
+    return read("/sys/class/tpm/tpm0/tpm_version_major") == "2"
+
+
+def iommu():
+    try:
+        return len(os.listdir("/sys/class/iommu")) > 0
+    except OSError:
+        return False
+
+
+def run_root(script):
+    """Ejecuta un script de shell con permisos de administrador (pkexec) sin bloquear la ventana."""
+    try:
+        subprocess.Popen(["pkexec", "sh", "-c", script])
+    except OSError:
+        pass
+
+
+def spawn(*cmd):
+    try:
+        subprocess.Popen(list(cmd), start_new_session=True)
+    except OSError:
+        pass
+
+
+def status_row(title, subtitle, ok):
+    row = Adw.ActionRow(title=title, subtitle=subtitle)
+    icon = Gtk.Image.new_from_icon_name("emblem-ok-symbolic" if ok else "dialog-warning-symbolic")
+    icon.add_css_class("ok" if ok else "bad")
+    row.add_suffix(icon)
+    return row
+
+
+class Control(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.quorzant.Control", flags=Gio.ApplicationFlags.FLAGS_NONE)
+
+    def do_activate(self):
+        win = self.props.active_window
+        if not win:
+            win = self.build()
+        win.present()
+
+    # ---------- construccion ----------
+    def build(self):
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            win_display(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        stack = Adw.ViewStack()
+        stack.add_titled_with_icon(self.page_privacy(), "priv", "Privacidad", "security-high-symbolic")
+        stack.add_titled_with_icon(self.page_gaming(), "game", "Gaming", "applications-games-symbolic")
+        stack.add_titled_with_icon(self.page_system(), "sys", "Sistema", "preferences-system-symbolic")
+
+        switcher = Adw.ViewSwitcher(policy=Adw.ViewSwitcherPolicy.WIDE, stack=stack)
+        header = Adw.HeaderBar(title_widget=switcher)
+
+        view = Adw.ToolbarView()
+        view.add_top_bar(header)
+        view.set_content(stack)
+
+        win = Adw.ApplicationWindow(application=self, title="Quorzant Control", default_width=720, default_height=640)
+        win.set_content(view)
+        return win
+
+    # ---------- 1. Privacidad ----------
+    def page_privacy(self):
+        page = Adw.PreferencesPage()
+
+        g = Adw.PreferencesGroup(title="Red", description="Cambios que afectan a toda la maquina; piden tu clave de administrador.")
+        mac = Adw.SwitchRow(title="MAC aleatoria en Wi-Fi", subtitle="Cada red ve una direccion distinta, no la de fabrica.")
+        mac.set_active(os.path.exists(NM_FILE))
+        mac.connect("notify::active", self.on_mac)
+        g.add(mac)
+        dns = Adw.SwitchRow(
+            title="DNS cifrado (DNS sobre TLS)",
+            subtitle="Usa Quad9 (9.9.9.9) con cifrado. Es opcional: tus consultas DNS irian a ese servicio.",
+        )
+        dns.set_active(os.path.exists(DOT_FILE))
+        dns.connect("notify::active", self.on_dns)
+        g.add(dns)
+        page.add(g)
+
+        g2 = Adw.PreferencesGroup(title="Proteccion del kernel", description="Estado actual del sistema (solo lectura).")
+        lock = read("/sys/kernel/security/lockdown", "no disponible")
+        mode = "ninguno"
+        for tok in lock.split():
+            if tok.startswith("[") and tok.endswith("]"):
+                mode = tok.strip("[]")
+        g2.add(status_row("Lockdown del kernel", "Modo: " + mode, mode in ("integrity", "confidentiality")))
+        sb = secure_boot()
+        g2.add(status_row("Secure Boot", {True: "Activado", False: "Desactivado", None: "Sin UEFI"}[sb], bool(sb)))
+        bpf = read("/proc/sys/kernel/unprivileged_bpf_disabled", "?")
+        g2.add(status_row("eBPF restringido", "unprivileged_bpf_disabled = " + bpf, bpf in ("1", "2")))
+        kptr = read("/proc/sys/kernel/kptr_restrict", "?")
+        g2.add(status_row("Punteros del kernel ocultos", "kptr_restrict = " + kptr, kptr in ("1", "2")))
+        page.add(g2)
+        return page
+
+    def on_mac(self, row, _p):
+        if row.get_active():
+            run_root(
+                "mkdir -p /etc/NetworkManager/conf.d && printf '[device]\\nwifi.scan-rand-mac-address=yes\\n\\n"
+                "[connection]\\nwifi.cloned-mac-address=random\\n' > %s && nmcli general reload" % NM_FILE
+            )
+        else:
+            run_root("rm -f %s && nmcli general reload" % NM_FILE)
+
+    def on_dns(self, row, _p):
+        if row.get_active():
+            run_root(
+                "mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\\nDNS=9.9.9.9#dns.quad9.net "
+                "149.112.112.112#dns.quad9.net\\nDNSOverTLS=yes\\n' > %s && systemctl restart systemd-resolved" % DOT_FILE
+            )
+        else:
+            run_root("rm -f %s && systemctl restart systemd-resolved" % DOT_FILE)
+
+    # ---------- 2. Gaming ----------
+    def page_gaming(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            title="Requisitos de Easy Anti-Cheat v2",
+            description="Fortnite en Linux exige Secure Boot activado con una clave que Epic reconozca.",
+        )
+        sb = secure_boot()
+        g.add(status_row("Secure Boot", {True: "Activado", False: "Desactivado", None: "Sin UEFI"}[sb], bool(sb)))
+        g.add(status_row("TPM 2.0", "Detectado" if tpm2() else "No detectado", tpm2()))
+        g.add(status_row("IOMMU", "Activo" if iommu() else "No activo", iommu()))
+        page.add(g)
+
+        g2 = Adw.PreferencesGroup(title="Juegos")
+        steam = Adw.ActionRow(title="Steam", subtitle="Abre Steam si esta instalado; si no, lo instala desde Flathub.")
+        btn = Gtk.Button(label="Abrir / instalar", valign=Gtk.Align.CENTER)
+        btn.add_css_class("suggested-action")
+        btn.connect("clicked", self.on_steam)
+        steam.add_suffix(btn)
+        g2.add(steam)
+        page.add(g2)
+        return page
+
+    def on_steam(self, _b):
+        if GLib.find_program_in_path("steam"):
+            spawn("steam")
+        else:
+            spawn("sh", "-c", "foot -e sh -c 'flatpak install -y flathub com.valvesoftware.Steam && flatpak run com.valvesoftware.Steam; read x'")
+
+    # ---------- 3. Sistema ----------
+    def page_system(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Equipo")
+        g.add(Adw.ActionRow(title="Sistema", subtitle="Quorzant Linux (Fedora Atomic)"))
+        g.add(Adw.ActionRow(title="Kernel", subtitle=os.uname().release))
+        g.add(Adw.ActionRow(title="Equipo", subtitle=os.uname().nodename))
+        page.add(g)
+
+        g2 = Adw.PreferencesGroup(title="Fondo de pantalla", description="Elegi un fondo; se aplica al instante.")
+        fondos = sorted(glob.glob("/usr/share/backgrounds/*.png") + glob.glob("/usr/share/backgrounds/*.jpg"))
+        if not fondos:
+            g2.add(Adw.ActionRow(title="No hay fondos en /usr/share/backgrounds"))
+        for f in fondos:
+            row = Adw.ActionRow(title=os.path.splitext(os.path.basename(f))[0], subtitle=f)
+            b = Gtk.Button(label="Usar", valign=Gtk.Align.CENTER)
+            b.connect("clicked", self.on_wall, f)
+            row.add_suffix(b)
+            g2.add(row)
+        page.add(g2)
+
+        g3 = Adw.PreferencesGroup(title="Herramientas")
+        for title, cmd in (
+            ("Buscar actualizaciones", "foot -e sh -c 'sudo bootc upgrade; echo; read -p Enter x'"),
+            ("Administrador de tareas", "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml"),
+            ("Ajustes completos de KDE", "systemsettings"),
+        ):
+            row = Adw.ActionRow(title=title)
+            b = Gtk.Button(label="Abrir", valign=Gtk.Align.CENTER)
+            b.connect("clicked", lambda _b, c=cmd: spawn("sh", "-c", c))
+            row.add_suffix(b)
+            g3.add(row)
+        page.add(g3)
+        return page
+
+    def on_wall(self, _b, path):
+        spawn("sh", "-c", "pkill -x swaybg; exec swaybg -i '%s' -m fill" % path)
+
+
+def win_display():
+    from gi.repository import Gdk
+
+    return Gdk.Display.get_default()
+
+
+if __name__ == "__main__":
+    sys.exit(Control().run(sys.argv))

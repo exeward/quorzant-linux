@@ -6,7 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
-import Quickshell.Services.Notifications
+// (las notificaciones las atiende swaync; la isla muestra volumen y musica)
 
 ShellRoot {
     id: root
@@ -58,16 +58,6 @@ ShellRoot {
         }
     }
 
-    NotificationServer {
-        id: notifications
-        keepOnReload: false
-        onNotification: notification => {
-            notification.tracked = true
-            root.noteTitle = notification.summary
-            root.noteBody = notification.body
-            root.show("notification", 5000)
-        }
-    }
 
     PanelWindow {
         id: win
@@ -94,7 +84,7 @@ ShellRoot {
                   : 44
             radius: Math.min(22, height / 2)
 
-            color: "#f20e081a"
+            color: "#f20b0a12"
             border.width: 1
             border.color: "#44a78bfa"
             clip: true
@@ -166,7 +156,7 @@ ShellRoot {
                 Text {
                     width: parent.width
                     text: root.trackArtist
-                    color: "#b3a8d8"
+                    color: "#9ca3af"
                     font.family: "JetBrains Mono"
                     font.pixelSize: 10
                     elide: Text.ElideRight
@@ -194,7 +184,7 @@ ShellRoot {
                 Text {
                     width: parent.width
                     text: root.noteBody
-                    color: "#cfc6ec"
+                    color: "#d1d5db"
                     font.family: "JetBrains Mono"
                     font.pixelSize: 11
                     wrapMode: Text.Wrap

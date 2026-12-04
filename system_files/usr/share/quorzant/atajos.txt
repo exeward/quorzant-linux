@@ -20,3 +20,4 @@ Ctrl + Shift + Esc   Administrador de tareas
 Super + F1           Esta lista
 Super + clic izq.    Mover ventana (arrastrar)
 Super + clic der.    Cambiar tamano de ventana
+Super + N            Centro de notificaciones y controles

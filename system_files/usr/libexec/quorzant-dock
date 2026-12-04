@@ -1,0 +1,14 @@
+#!/bin/sh
+# Quorzant: dock inferior. Usa nwg-dock-hyprland (MIT) con el CSS violeta de Quorzant;
+# si no esta instalado, cae al dock propio (Quickshell).
+Q=/usr/share/quorzant
+PIN="$HOME/.cache/nwg-dock-pinned"
+if [ ! -s "$PIN" ]; then
+    mkdir -p "$HOME/.cache"
+    printf '%s\n' kitty org.kde.dolphin firefox quorzant-tareas quorzant-ajustes > "$PIN"
+fi
+if command -v nwg-dock-hyprland >/dev/null 2>&1; then
+    exec nwg-dock-hyprland -r -x -i 44 -mb 10 -a center -s "$Q/nwg-dock/style.css" \
+        -c "wofi -c $Q/wofi/config -s $Q/wofi/style.css"
+fi
+exec env QT_QUICK_BACKEND=software quickshell -p "$Q/dock/shell.qml"

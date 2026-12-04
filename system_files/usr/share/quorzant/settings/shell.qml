@@ -40,7 +40,7 @@ ShellRoot {
         color: "#ffffff"; font.family: "JetBrains Mono"; font.pixelSize: 22; font.bold: true
     }
     component Body: Text {
-        color: "#cfc6ec"; font.family: "JetBrains Mono"; font.pixelSize: 13; wrapMode: Text.WordWrap
+        color: "#d1d5db"; font.family: "JetBrains Mono"; font.pixelSize: 13; wrapMode: Text.WordWrap
     }
     component Btn: Rectangle {
         id: b
@@ -57,7 +57,7 @@ ShellRoot {
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
     }
     component Card: Rectangle {
-        radius: 16; color: "#140c26"; border.width: 1; border.color: "#33a78bfa"
+        radius: 16; color: "#13111c"; border.width: 1; border.color: "#33a78bfa"
     }
 
     FloatingWindow {
@@ -65,13 +65,13 @@ ShellRoot {
         title: "Configuracion"
         implicitWidth: 940
         implicitHeight: 620
-        color: "#0e081a"
+        color: "#0b0a12"
 
         // ---- barra lateral ----
         Rectangle {
             id: side
             width: 230; height: parent.height
-            color: "#0b0615"
+            color: "#0b0a12"
             Column {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -92,7 +92,7 @@ ShellRoot {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 14; text: modelData
-                            color: root.page === parent.index ? "#ffffff" : "#b3a8d8"
+                            color: root.page === parent.index ? "#ffffff" : "#9ca3af"
                             font.family: "JetBrains Mono"; font.pixelSize: 13
                         }
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: root.page = index }

@@ -38,7 +38,7 @@ ShellRoot {
 
     component Card: Rectangle {
         radius: 18
-        color: "#d90e081a"
+        color: "#d90b0a12"
         border.width: 1
         border.color: "#44a78bfa"
     }
@@ -51,14 +51,14 @@ ShellRoot {
         height: 36
         Text {
             text: parent.label
-            color: "#cfc6ec"
+            color: "#d1d5db"
             font.family: "JetBrains Mono"; font.pixelSize: 12
             anchors.left: parent.left
             anchors.top: parent.top
         }
         Text {
             text: parent.value
-            color: "#ece8f8"
+            color: "#f3f4f6"
             font.family: "JetBrains Mono"; font.pixelSize: 12; font.bold: true
             anchors.right: parent.right
             anchors.top: parent.top
@@ -111,7 +111,7 @@ ShellRoot {
                     anchors.left: parent.left; anchors.leftMargin: 24
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 18
                     text: Qt.formatDateTime(clock.date, "dddd, d 'de' MMMM")
-                    color: "#b3a8d8"
+                    color: "#9ca3af"
                     font.family: "JetBrains Mono"; font.pixelSize: 13
                 }
             }
@@ -126,7 +126,7 @@ ShellRoot {
                     spacing: 12
                     Text {
                         text: "Uso del sistema"
-                        color: "#ece8f8"
+                        color: "#f3f4f6"
                         font.family: "JetBrains Mono"; font.pixelSize: 14; font.bold: true
                     }
                     Metric { label: "CPU";   value: Math.round(root.cpu) + "%";  fraction: root.cpu / 100 }
@@ -145,18 +145,18 @@ ShellRoot {
                     spacing: 8
                     Text {
                         text: "Red"
-                        color: "#ece8f8"
+                        color: "#f3f4f6"
                         font.family: "JetBrains Mono"; font.pixelSize: 14; font.bold: true
                     }
                     Row {
                         spacing: 8
                         Text { text: "↓"; color: "#a78bfa"; font.pixelSize: 14 }
-                        Text { text: "Descarga  " + root.rx + " KB/s"; color: "#cfc6ec"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                        Text { text: "Descarga  " + root.rx + " KB/s"; color: "#d1d5db"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                     }
                     Row {
                         spacing: 8
                         Text { text: "↑"; color: "#a78bfa"; font.pixelSize: 14 }
-                        Text { text: "Subida     " + root.tx + " KB/s"; color: "#cfc6ec"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                        Text { text: "Subida     " + root.tx + " KB/s"; color: "#d1d5db"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                     }
                 }
             }

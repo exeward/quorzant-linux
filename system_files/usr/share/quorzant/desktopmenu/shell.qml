@@ -43,7 +43,7 @@ ShellRoot {
             width: 230
             height: items.implicitHeight + 16
             radius: 16
-            color: "#eb0e081a"
+            color: "#eb0b0a12"
             border.width: 1
             border.color: "#44a78bfa"
             visible: opacity > 0.01
@@ -85,7 +85,7 @@ ShellRoot {
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             text: modelData.label
-                            color: "#ece8f8"
+                            color: "#f3f4f6"
                             font.family: "JetBrains Mono"
                             font.pixelSize: 12
                         }

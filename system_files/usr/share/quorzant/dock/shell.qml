@@ -53,7 +53,7 @@ ShellRoot {
                 width: parent.width
                 height: 62
                 radius: 22
-                color: "#d90e081a"
+                color: "#d90b0a12"
                 border.width: 1
                 border.color: "#44a78bfa"
             }
@@ -106,14 +106,14 @@ ShellRoot {
                         width: label.implicitWidth + 16
                         height: 22
                         radius: 8
-                        color: "#e60e081a"
+                        color: "#e60b0a12"
                         border.width: 1
                         border.color: "#44a78bfa"
                         Text {
                             id: label
                             anchors.centerIn: parent
                             text: cell.modelData.name
-                            color: "#ece8f8"
+                            color: "#f3f4f6"
                             font.family: "JetBrains Mono"
                             font.pixelSize: 11
                         }

@@ -82,7 +82,7 @@ ShellRoot {
         height: 34; width: tl.implicitWidth + 32; radius: 10
         color: root.tab === index ? "#338b5cf6" : (m.containsMouse ? "#1f8b5cf6" : "transparent")
         Text { id: tl; anchors.centerIn: parent; text: parent.label
-               color: root.tab === parent.index ? "#ffffff" : "#b3a8d8"
+               color: root.tab === parent.index ? "#ffffff" : "#9ca3af"
                font.family: "JetBrains Mono"; font.pixelSize: 13 }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: root.tab = parent.index }
     }
@@ -94,8 +94,8 @@ ShellRoot {
         property string unit: ""
         property color line: "#a78bfa"
         onValuesChanged: cv.requestPaint()
-        Rectangle { anchors.fill: parent; radius: 14; color: "#140c26"; border.width: 1; border.color: "#33a78bfa" }
-        Text { x: 14; y: 10; text: parent.title; color: "#ece8f8"; font.family: "JetBrains Mono"; font.pixelSize: 13; font.bold: true }
+        Rectangle { anchors.fill: parent; radius: 14; color: "#13111c"; border.width: 1; border.color: "#33a78bfa" }
+        Text { x: 14; y: 10; text: parent.title; color: "#f3f4f6"; font.family: "JetBrains Mono"; font.pixelSize: 13; font.bold: true }
         Text { anchors.right: parent.right; anchors.rightMargin: 14; y: 10
                text: parent.values.length ? parent.values[parent.values.length - 1] + parent.unit : ""
                color: "#c4b5fd"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
@@ -135,7 +135,7 @@ ShellRoot {
         title: "Administrador de tareas"
         implicitWidth: 860
         implicitHeight: 600
-        color: "#0e081a"
+        color: "#0b0a12"
 
         Column {
             anchors.fill: parent
@@ -157,18 +157,18 @@ ShellRoot {
                 Rectangle {
                     id: search
                     width: parent.width; height: 36; radius: 12
-                    color: "#140c26"; border.width: 1; border.color: "#33a78bfa"
+                    color: "#13111c"; border.width: 1; border.color: "#33a78bfa"
                     TextInput {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#ece8f8"
+                        color: "#f3f4f6"
                         font.family: "JetBrains Mono"; font.pixelSize: 13
                         onTextChanged: root.query = text
                         Text {
                             visible: parent.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Buscar proceso..."
-                            color: "#6f6590"; font: parent.font
+                            color: "#6b7280"; font: parent.font
                         }
                     }
                 }
@@ -177,10 +177,10 @@ ShellRoot {
                     id: head
                     y: 48; height: 24
                     spacing: 0
-                    Text { width: 360; text: "Nombre"; color: "#9a8fc0"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                    Text { width: 90;  text: "PID";    color: "#9a8fc0"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                    Text { width: 90;  text: "CPU";    color: "#9a8fc0"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                    Text { width: 120; text: "Memoria"; color: "#9a8fc0"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { width: 360; text: "Nombre"; color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { width: 90;  text: "PID";    color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { width: 90;  text: "CPU";    color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
+                    Text { width: 120; text: "Memoria"; color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 12 }
                 }
 
                 ListView {
@@ -201,10 +201,10 @@ ShellRoot {
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
                             leftPadding: 2
-                            Text { width: 360; text: name; elide: Text.ElideRight; color: "#ece8f8"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
-                            Text { width: 90;  text: pid;  color: "#b3a8d8"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
-                            Text { width: 90;  text: cpu.toFixed(1) + "%"; color: cpu > 50 ? "#f9a8d4" : "#ece8f8"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
-                            Text { width: 120; text: memMB + " MB"; color: "#ece8f8"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                            Text { width: 360; text: name; elide: Text.ElideRight; color: "#f3f4f6"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                            Text { width: 90;  text: pid;  color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                            Text { width: 90;  text: cpu.toFixed(1) + "%"; color: cpu > 50 ? "#f9a8d4" : "#f3f4f6"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
+                            Text { width: 120; text: memMB + " MB"; color: "#f3f4f6"; font.family: "JetBrains Mono"; font.pixelSize: 13 }
                         }
                         MouseArea { id: rowm; anchors.fill: parent; hoverEnabled: true }
                         Rectangle {
@@ -239,7 +239,7 @@ ShellRoot {
                 Text {
                     y: 430
                     text: "Memoria en uso: " + (root.memMB / 1024).toFixed(1) + " GB     Disco (/var): " + Math.round(root.disk) + "%"
-                    color: "#b3a8d8"; font.family: "JetBrains Mono"; font.pixelSize: 13
+                    color: "#9ca3af"; font.family: "JetBrains Mono"; font.pixelSize: 13
                 }
             }
         }

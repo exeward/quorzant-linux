@@ -1,0 +1,65 @@
+/* Quorzant Violeta: swaync (GPL-3.0, proyecto Sway Notification Center). Solo colores propios. */
+* {
+    font-family: "JetBrains Mono", "Noto Sans", sans-serif;
+    font-size: 13px;
+    color: #f3f4f6;
+}
+
+.notification-row { outline: none; }
+
+.notification, .floating-notifications.background .notification {
+    background: rgba(19, 17, 28, 0.85);
+    border: 1px solid #27223b;
+    border-radius: 14px;
+    margin: 6px 12px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+.notification.critical { border-color: #a855f7; }
+
+.notification-content { padding: 10px; }
+.summary { font-weight: bold; color: #f3f4f6; }
+.time, .body { color: #9ca3af; }
+.notification-action { border: none; background: rgba(139, 92, 246, 0.18); border-radius: 10px; }
+.notification-action:hover { background: rgba(139, 92, 246, 0.40); }
+.close-button { background: rgba(139, 92, 246, 0.30); border-radius: 50%; }
+.close-button:hover { background: #8b5cf6; }
+
+/* Panel lateral */
+.control-center {
+    background: rgba(11, 10, 18, 0.88);
+    border: 1px solid #27223b;
+    border-radius: 18px;
+}
+.control-center .notification-row .notification { margin: 6px 4px; }
+
+.widget-title { margin: 12px 14px 4px 14px; font-size: 16px; font-weight: bold; }
+.widget-title > button {
+    background: rgba(139, 92, 246, 0.25);
+    border: none; border-radius: 10px; padding: 4px 12px;
+}
+.widget-title > button:hover { background: #8b5cf6; }
+
+.widget-dnd { margin: 6px 14px; }
+.widget-dnd > switch { background: #27223b; border-radius: 12px; }
+.widget-dnd > switch:checked { background: #8b5cf6; }
+.widget-dnd > switch slider { background: #f3f4f6; border-radius: 12px; }
+
+.widget-buttons-grid { margin: 6px 14px; }
+.widget-buttons-grid > flowbox > flowboxchild > button {
+    background: #13111c;
+    border: 1px solid #27223b;
+    border-radius: 12px;
+    padding: 10px;
+}
+.widget-buttons-grid > flowbox > flowboxchild > button:hover { background: rgba(139, 92, 246, 0.30); }
+.widget-buttons-grid > flowbox > flowboxchild > button:checked { background: #8b5cf6; }
+
+.widget-volume, .widget-backlight { margin: 6px 14px; }
+scale trough { background: #27223b; border-radius: 8px; min-height: 8px; }
+scale highlight { background: linear-gradient(90deg, #8b5cf6, #a855f7); border-radius: 8px; }
+scale slider { background: #f3f4f6; border-radius: 50%; min-width: 16px; min-height: 16px; }
+
+.widget-mpris { margin: 6px 14px; }
+.widget-mpris-player { background: #13111c; border: 1px solid #27223b; border-radius: 14px; padding: 10px; }
+.widget-mpris-title { font-weight: bold; }
+.widget-mpris-subtitle { color: #9ca3af; }

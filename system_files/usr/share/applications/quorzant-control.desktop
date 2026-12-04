@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Quorzant Control
+Comment=Privacidad, gaming y sistema
+Exec=/usr/bin/quorzant-control
+Icon=preferences-system
+Categories=Settings;System;
