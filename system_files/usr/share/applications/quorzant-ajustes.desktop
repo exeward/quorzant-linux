@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Configuracion
+Name=Configuración
 Comment=Ajustes de Quorzant Linux
-Exec=env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml
+Exec=quorzant-settings
 Icon=preferences-system
+StartupWMClass=org.quorzant.Settings
 Categories=Settings;

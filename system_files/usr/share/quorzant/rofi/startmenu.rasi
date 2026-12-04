@@ -1,0 +1,111 @@
+/* Quorzant Linux - Menu de Inicio (Rofi, estilo Windows 11).
+   Ventana flotante #13111C con borde #8B5CF6, buscador arriba, cuadricula de iconos grandes
+   y barra inferior con el usuario y los modos Aplicaciones / Configuracion / Energia. */
+* {
+    bg:        #13111cf5;
+    bg-alt:    #1b1828;
+    fg:        #f3f4f6;
+    fg-dim:    #9ca3af;
+    accent:    #8b5cf6;
+    accent-hi: #a855f7;
+    line:      #27223b;
+    font: "JetBrains Mono 11";
+    background-color: transparent;
+    text-color: @fg;
+}
+configuration {
+    modi: "drun,Configuración:/usr/libexec/quorzant-rofi-config,Energía:/usr/libexec/quorzant-rofi-power";
+    show-icons: true;
+    icon-theme: "Tela-circle-purple-dark";
+    drun-display-format: "{name}";
+    display-drun: "Aplicaciones";
+    sidebar-mode: true;
+    kb-mode-next: "Control+Tab,Alt+Right";
+    kb-mode-previous: "Control+ISO_Left_Tab,Alt+Left";
+}
+window {
+    location: center;
+    anchor: center;
+    width: 840px;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 22px;
+    background-color: @bg;
+    padding: 0;
+}
+mainbox {
+    children: [ inputbar, listview, bottombar ];
+    spacing: 14px;
+    padding: 22px;
+    background-color: transparent;
+}
+inputbar {
+    children: [ entry ];
+    padding: 13px 18px;
+    border: 1px;
+    border-color: @line;
+    border-radius: 14px;
+    background-color: @bg-alt;
+}
+entry {
+    placeholder: "Buscar aplicaciones, ajustes y más";
+    placeholder-color: @fg-dim;
+    cursor-color: @accent-hi;
+}
+listview {
+    columns: 5;
+    lines: 3;
+    fixed-columns: true;
+    cycle: false;
+    scrollbar: false;
+    spacing: 8px;
+    layout: vertical;
+    dynamic: true;
+}
+element {
+    orientation: vertical;
+    padding: 14px 6px 10px;
+    spacing: 8px;
+    border-radius: 14px;
+    border: 1px;
+    border-color: transparent;
+}
+element selected.normal, element selected.active {
+    background-color: #8b5cf633;
+    border-color: @accent;
+}
+element-icon {
+    size: 56px;
+    horizontal-align: 0.5;
+}
+element-text {
+    horizontal-align: 0.5;
+    vertical-align: 0.5;
+    text-color: inherit;
+}
+bottombar {
+    orientation: horizontal;
+    children: [ textbox-user, mode-switcher ];
+    padding: 12px 4px 0 4px;
+    border: 1px 0 0 0;
+    border-color: @line;
+    spacing: 12px;
+}
+textbox-user {
+    expand: true;
+    str: "quorzant";
+    vertical-align: 0.5;
+    text-color: @fg;
+}
+mode-switcher { spacing: 8px; }
+button {
+    padding: 9px 16px;
+    border-radius: 12px;
+    background-color: @bg-alt;
+    text-color: @fg-dim;
+}
+button selected {
+    background-color: @accent;
+    text-color: @fg;
+}
+message { padding: 8px; border-radius: 10px; background-color: @bg-alt; }

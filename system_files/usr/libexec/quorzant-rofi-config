@@ -1,0 +1,22 @@
+#!/bin/bash
+# Modo "Configuracion" del menu de inicio (protocolo de scripts de Rofi).
+run() { setsid sh -c "$1" >/dev/null 2>&1 & }
+entry() { printf '%s\0icon\x1f%s\n' "$1" "$2"; }
+if [ -z "$1" ]; then
+    entry "Configuración de Quorzant" preferences-system
+    entry "Quorzant Control (privacidad y gaming)" security-high
+    entry "Administrador de tareas" utilities-system-monitor
+    entry "Pantalla" preferences-desktop-display
+    entry "Sonido" preferences-desktop-sound
+    entry "Red e Internet" network-wireless
+    entry "Bluetooth" bluetooth
+    entry "Ajustes completos de KDE" preferences-system-settings
+    exit 0
+fi
+case "$1" in
+    "Configuración de Quorzant"*) run quorzant-settings ;;
+    "Quorzant Control"*)           run quorzant-control ;;
+    "Administrador de tareas"*)    run quorzant-tasks ;;
+    "Pantalla"*|"Sonido"*|"Red e Internet"*|"Bluetooth"*) run quorzant-settings ;;
+    "Ajustes completos"*)          run systemsettings ;;
+esac

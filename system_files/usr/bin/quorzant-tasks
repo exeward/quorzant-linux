@@ -1,0 +1,297 @@
+#!/usr/bin/python3
+"""Quorzant: Administrador de tareas (GTK4 + libadwaita).
+Pestanas: Procesos (CPU con barra de progreso, memoria, terminar) y Rendimiento (graficos).
+Lee /proc directamente: no necesita paquetes extra."""
+import os
+import signal
+import sys
+import time
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+CSS = b"""
+@define-color accent_bg_color #8b5cf6;
+@define-color accent_color #a855f7;
+@define-color window_bg_color #0b0a12;
+@define-color view_bg_color #0b0a12;
+@define-color headerbar_bg_color #0b0a12;
+@define-color card_bg_color #13111c;
+@define-color window_fg_color #f3f4f6;
+progressbar.cpu progress { background: linear-gradient(90deg, #6d28d9, #c4b5fd); border-radius: 6px; }
+progressbar.cpu trough { background: #27223b; border-radius: 6px; min-height: 8px; }
+progressbar.hot progress { background: linear-gradient(90deg, #a855f7, #f472b6); }
+.proc-name { font-weight: 600; }
+.dim { color: #9ca3af; }
+"""
+
+TICKS = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+NCPU = os.cpu_count() or 1
+POOL = 60
+
+
+def read(path):
+    try:
+        with open(path, "r", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def cpu_total():
+    parts = read("/proc/stat").split("\n", 1)[0].split()[1:]
+    vals = [int(x) for x in parts[:8]]
+    idle = vals[3] + vals[4]
+    return sum(vals), idle
+
+
+def mem_info():
+    d = {}
+    for line in read("/proc/meminfo").splitlines():
+        k, _, v = line.partition(":")
+        d[k] = int(v.split()[0]) if v.strip() else 0
+    total = d.get("MemTotal", 1)
+    used = total - d.get("MemAvailable", 0)
+    return used, total
+
+
+def net_bytes():
+    rx = tx = 0
+    for line in read("/proc/net/dev").splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        if name.strip() == "lo":
+            continue
+        f = rest.split()
+        if len(f) >= 9:
+            rx += int(f[0])
+            tx += int(f[8])
+    return rx, tx
+
+
+def fmt_mem(kb):
+    if kb >= 1024 * 1024:
+        return "%.1f GB" % (kb / 1024 / 1024)
+    return "%d MB" % (kb // 1024)
+
+
+class Graph(Gtk.DrawingArea):
+    def __init__(self, title, unit="", fixed_max=100.0):
+        super().__init__()
+        self.title = title
+        self.unit = unit
+        self.fixed_max = fixed_max
+        self.values = []
+        self.set_content_height(150)
+        self.set_hexpand(True)
+        self.set_draw_func(self.draw)
+
+    def push(self, v):
+        self.values = (self.values + [v])[-60:]
+        self.queue_draw()
+
+    def draw(self, _area, cr, w, h):
+        cr.set_source_rgb(0x13 / 255, 0x11 / 255, 0x1C / 255)
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
+        v = self.values
+        mx = self.fixed_max or max([1.0] + v)
+        if len(v) >= 2:
+            step = w / 59.0
+            cr.move_to(0, h)
+            for i, x in enumerate(v):
+                cr.line_to(i * step, h - min(1.0, x / mx) * (h - 34) - 4)
+            cr.line_to((len(v) - 1) * step, h)
+            cr.close_path()
+            cr.set_source_rgba(0x8B / 255, 0x5C / 255, 0xF6 / 255, 0.28)
+            cr.fill()
+            cr.set_line_width(2)
+            cr.set_source_rgb(0xA7 / 255, 0x8B / 255, 0xFA / 255)
+            for i, x in enumerate(v):
+                y = h - min(1.0, x / mx) * (h - 34) - 4
+                (cr.move_to if i == 0 else cr.line_to)(i * step, y)
+            cr.stroke()
+        cr.set_source_rgb(0xF3 / 255, 0xF4 / 255, 0xF6 / 255)
+        cr.select_font_face("JetBrains Mono")
+        cr.set_font_size(13)
+        cr.move_to(12, 22)
+        cr.show_text(self.title)
+        if v:
+            txt = ("%.0f" % v[-1]) + self.unit
+            cr.move_to(w - 12 - 8 * len(txt), 22)
+            cr.show_text(txt)
+
+
+class ProcRow(Adw.ActionRow):
+    def __init__(self, app):
+        super().__init__()
+        self.pid = 0
+        self.app = app
+        self.bar = Gtk.ProgressBar(valign=Gtk.Align.CENTER, width_request=120)
+        self.bar.add_css_class("cpu")
+        self.cpu_lbl = Gtk.Label(width_chars=6, xalign=1)
+        self.mem_lbl = Gtk.Label(width_chars=8, xalign=1)
+        self.mem_lbl.add_css_class("dim")
+        kill = Gtk.Button(icon_name="process-stop-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Terminar proceso")
+        kill.add_css_class("flat")
+        kill.connect("clicked", self.on_kill)
+        for w in (self.bar, self.cpu_lbl, self.mem_lbl, kill):
+            self.add_suffix(w)
+        self.title_lbl_set = False
+
+    def on_kill(self, _b):
+        if self.pid > 1:
+            try:
+                os.kill(self.pid, signal.SIGTERM)
+            except OSError:
+                pass
+
+    def update(self, pid, name, cpu, rss_kb):
+        self.pid = pid
+        self.set_title(GLib.markup_escape_text(name))
+        self.set_subtitle("PID %d" % pid)
+        self.bar.set_fraction(min(1.0, cpu / 100.0))
+        if cpu > 60:
+            self.bar.add_css_class("hot")
+        else:
+            self.bar.remove_css_class("hot")
+        self.cpu_lbl.set_text("%.1f%%" % cpu)
+        self.mem_lbl.set_text(fmt_mem(rss_kb))
+
+
+class Tasks(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.quorzant.Tasks", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.prev_proc = {}
+        self.prev_time = time.monotonic()
+        self.prev_cpu = cpu_total()
+        self.prev_net = net_bytes()
+        self.query = ""
+
+    def do_activate(self):
+        win = self.props.active_window
+        if not win:
+            win = self.build()
+        win.present()
+
+    def build(self):
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        stack = Adw.ViewStack()
+        stack.add_titled_with_icon(self.page_procs(), "procs", "Procesos", "view-list-symbolic")
+        stack.add_titled_with_icon(self.page_perf(), "perf", "Rendimiento", "utilities-system-monitor-symbolic")
+        switcher = Adw.ViewSwitcher(policy=Adw.ViewSwitcherPolicy.WIDE, stack=stack)
+        header = Adw.HeaderBar(title_widget=switcher, show_start_title_buttons=False, show_end_title_buttons=False)
+        view = Adw.ToolbarView()
+        view.add_top_bar(header)
+        view.set_content(stack)
+
+        win = Adw.ApplicationWindow(application=self, title="Administrador de tareas", default_width=900, default_height=640)
+        win.set_content(view)
+        GLib.timeout_add_seconds(2, self.tick)
+        self.tick()
+        return win
+
+    def page_procs(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=12, margin_bottom=12, margin_start=14, margin_end=14)
+        search = Gtk.SearchEntry(placeholder_text="Buscar proceso")
+        search.connect("search-changed", lambda e: setattr(self, "query", e.get_text().lower()))
+        box.append(search)
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        lb.add_css_class("boxed-list")
+        self.rows = [ProcRow(self) for _ in range(POOL)]
+        for r in self.rows:
+            lb.append(r)
+            r.set_visible(False)
+        sw = Gtk.ScrolledWindow(vexpand=True)
+        sw.set_child(lb)
+        box.append(sw)
+        return box
+
+    def page_perf(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=14, margin_bottom=14, margin_start=14, margin_end=14)
+        grid = Gtk.Grid(row_spacing=12, column_spacing=12, column_homogeneous=True)
+        self.g_cpu = Graph("CPU", "%")
+        self.g_mem = Graph("Memoria", "%")
+        self.g_rx = Graph("Descarga", " KB/s", fixed_max=0)
+        self.g_tx = Graph("Subida", " KB/s", fixed_max=0)
+        grid.attach(self.g_cpu, 0, 0, 1, 1)
+        grid.attach(self.g_mem, 1, 0, 1, 1)
+        grid.attach(self.g_rx, 0, 1, 1, 1)
+        grid.attach(self.g_tx, 1, 1, 1, 1)
+        box.append(grid)
+        self.info = Gtk.Label(xalign=0)
+        self.info.add_css_class("dim")
+        box.append(self.info)
+        return box
+
+    # ---------- muestreo ----------
+    def sample_procs(self):
+        now = time.monotonic()
+        dt = max(0.2, now - self.prev_time)
+        cur = {}
+        out = []
+        for ent in os.listdir("/proc"):
+            if not ent.isdigit():
+                continue
+            raw = read("/proc/%s/stat" % ent)
+            if not raw:
+                continue
+            rp = raw.rfind(")")
+            name = raw[raw.find("(") + 1:rp]
+            f = raw[rp + 2:].split()
+            try:
+                ticks = int(f[11]) + int(f[12])
+                rss_kb = int(f[21]) * PAGE // 1024
+            except (IndexError, ValueError):
+                continue
+            pid = int(ent)
+            cur[pid] = ticks
+            cpu = 0.0
+            if pid in self.prev_proc:
+                cpu = max(0.0, (ticks - self.prev_proc[pid]) / TICKS / dt * 100.0)
+            out.append((pid, name, cpu, rss_kb))
+        self.prev_proc = cur
+        self.prev_time = now
+        return out
+
+    def tick(self):
+        procs = self.sample_procs()
+        q = self.query
+        if q:
+            procs = [p for p in procs if q in p[1].lower()]
+        procs.sort(key=lambda p: (p[2], p[3]), reverse=True)
+        for i, row in enumerate(self.rows):
+            if i < len(procs):
+                row.update(*procs[i])
+                row.set_visible(True)
+            else:
+                row.set_visible(False)
+
+        busy, idle = cpu_total()
+        db, di = busy - self.prev_cpu[0], idle - self.prev_cpu[1]
+        self.prev_cpu = (busy, idle)
+        cpu = 100.0 * (db - 0) / (db + di) if (db + di) > 0 else 0.0
+        used, total = mem_info()
+        rx, tx = net_bytes()
+        rxs, txs = (rx - self.prev_net[0]) / 1024 / 2, (tx - self.prev_net[1]) / 1024 / 2
+        self.prev_net = (rx, tx)
+        self.g_cpu.push(min(100.0, max(0.0, 100.0 * (1 - di / (db + di)) if (db + di) > 0 else 0.0)))
+        self.g_mem.push(100.0 * used / total)
+        self.g_rx.push(max(0.0, rxs))
+        self.g_tx.push(max(0.0, txs))
+        st = os.statvfs("/var")
+        disk = 100.0 * (1 - st.f_bavail / st.f_blocks) if st.f_blocks else 0.0
+        self.info.set_text("Memoria en uso: %.1f de %.1f GB      Disco (/var): %.0f%%      Procesos: %d      Núcleos: %d"
+                           % (used / 1024 / 1024, total / 1024 / 1024, disk, len(self.prev_proc), NCPU))
+        return True
+
+
+if __name__ == "__main__":
+    sys.exit(Tasks().run(sys.argv))

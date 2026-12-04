@@ -52,8 +52,7 @@ Con Secure Boot activado hay que enrolar la clave de Universal Blue (`ujust enro
 ## Cambios de v0.3
 
 - **Escritorio Quorzant sobre Hyprland** (sesion "Quorzant (Hyprland)"): mosaico con huecos, esquinas squircle, vidrio con blur y animaciones con resorte. La configuracion esta en Lua (`/usr/share/quorzant/hypr/hyprland.lua`).
-- Barra superior de Waybar (escritorios como puntos, reloj con fecha, grupo de estado), dock flotante estilo Apple y lanzador wofi con vidrio.
-- **Isla dinamica** (Quickshell): capsula que se expande con resorte para volumen, musica y notificaciones.
+- Barra superior de Waybar (escritorios como puntos, reloj con fecha, grupo de estado), dock flotante estilo Apple, menú de inicio con Rofi y panel lateral con SwayNC.
 - Widgets como terminales de vidrio (foot): fastfetch con logo propio, cava y cmatrix.
 - Plasma queda instalado solo como sesion de respaldo, sin personalizacion propia; se retirara cambiando la base a una imagen sin KDE cuando Hyprland este validado en hardware real.
 - Requiere aceleracion 3D en maquinas virtuales (en VirtualBox: Pantalla > "Habilitar aceleracion 3D"), si no Hyprland aborta al iniciar.

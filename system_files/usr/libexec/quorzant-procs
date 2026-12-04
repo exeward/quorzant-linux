@@ -1,3 +1,0 @@
-#!/bin/sh
-# Quorzant: procesos por uso de CPU. Salida: pid cpu% memoriaKB nombre
-ps -eo pid=,pcpu=,rss=,comm= --sort=-pcpu | head -70

@@ -41,6 +41,12 @@ safe("env", function()
     hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
     hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
     hl.env("XDG_SESSION_TYPE", "wayland")
+    -- En maquinas virtuales el GL no anda bien: apps GTK4 y Quickshell con renderizado por software
+    local virt = os.execute("systemd-detect-virt --quiet")
+    if virt == true or virt == 0 then
+        hl.env("GSK_RENDERER", "cairo")
+        hl.env("QT_QUICK_BACKEND", "software")
+    end
 end)
 
 ------------------------------------------
@@ -193,7 +199,7 @@ end)
 safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-wofi-glass",  match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-rofi-glass",  match = { namespace = "^rofi$" }, blur = true, ignore_alpha = 0.2 })
 end)
 
 -- Todas las ventanas: flotantes, centradas y de tamano comodo (estilo escritorio tradicional).
@@ -202,15 +208,18 @@ safe("reglas globales", function()
     hl.window_rule({ name = "qz-float-all", match = { class = ".*" }, float = true, center = true, size = "(monitor_w*0.75) (monitor_h*0.78)" })
 end)
 
-safe("reglas apps", function()
-    hl.window_rule({ name = "qz-tareas",  match = { title = "^Administrador de tareas$" }, float = true })
+-- Apps propias (Libadwaita): ocultan sus botones de ventana para no duplicar los de hyprbars;
+-- aca solo se les da un tamano comodo.
+safe("apps propias", function()
+    hl.window_rule({ name = "qz-apps-size", match = { class = "^org[.]quorzant[.]" }, size = "940 640" })
 end)
-safe("reglas apps2", function()
-    hl.window_rule({ name = "qz-ajustes", match = { title = "^Configuracion$" }, float = true })
+
+-- Minimizar desde el boton nativo de GTK/Libadwaita: manda la ventana al escritorio especial
+safe("minimizar", function()
+    hl.on("window.minimize", function() hl.exec_cmd("/usr/libexec/quorzant-win min") end)
 end)
 
 safe("reglas", function()
-    hl.window_rule({ name = "qz-suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
     -- Widgets: ventanas flotantes en posiciones fijas, sin robar el foco ni tapar el trabajo
     hl.window_rule({ name = "qz-w-fetch",  match = { class = "^qz-fetch$" },  float = true, no_initial_focus = true, size = "440 300", move = "24 64" })
 end)
@@ -222,12 +231,9 @@ safe("arranque", function()
     hl.on("hyprland.start", function()
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Dock con zoom estilo macOS (Quickshell) y centro de notificaciones (swaync)
+        -- Centro de notificaciones (swaync) y dock con zoom (UN solo proceso de Quickshell)
         hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/dock/shell.qml'")
-        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/island/shell.qml'")
-        -- Menu de clic derecho del escritorio (Quickshell, capa de fondo)
-        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/desktopmenu/shell.qml'")
         -- Bloqueo por inactividad y agente de permisos
         hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle -c " .. quorzant .. "/hypr/hypridle.conf'")
         hl.exec_cmd("sh -c '[ -x /usr/libexec/hyprpolkitagent ] && exec /usr/libexec/hyprpolkitagent'")
@@ -236,8 +242,7 @@ safe("arranque", function()
         hl.exec_cmd("sh -c 'command -v blueman-applet >/dev/null 2>&1 && exec blueman-applet'")
         hl.exec_cmd("sh -c 'command -v udiskie >/dev/null 2>&1 && exec udiskie --tray'")
         hl.exec_cmd("sh -c 'command -v cliphist >/dev/null 2>&1 && exec wl-paste --watch cliphist store'")
-        -- Widgets del escritorio: reloj y uso del sistema (Quickshell) + terminal con fastfetch
-        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/widgets/shell.qml'")
+        -- Terminal con fastfetch (unico "widget" del escritorio)
         hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
     end)
 end)
@@ -254,7 +259,9 @@ local function bind(keys, dispatcher_fn, opts)
 end
 
 bind(mod .. " + RETURN",        function() return hl.dsp.exec_cmd(terminal) end)
-bind(mod .. " + D",             function() return hl.dsp.exec_cmd("wofi -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css") end)
+-- Toque corto de la tecla Super: menu de inicio (al soltarla)
+bind("SUPER_L",                 function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-startmenu") end, { release = true })
+bind(mod .. " + D",             function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-startmenu") end)
 bind(mod .. " + E",             function() return hl.dsp.exec_cmd("dolphin") end)
 bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
 bind("ALT + F4",                function() return hl.dsp.window.close() end)
@@ -266,16 +273,16 @@ bind(mod .. " + Z",             function() return hl.dsp.exec_cmd("/usr/libexec/
 bind(mod .. " + SHIFT + Z",     function() return hl.dsp.workspace.toggle_special("minimized") end)
 bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
 bind(mod .. " + M",             function() return hl.dsp.exit() end)
-bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/taskmanager/shell.qml") end)
+bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd("quorzant-tasks") end)
 bind(mod .. " + SHIFT + S",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
 bind("PRINT",                   function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
 -- Captura con editor, historial del portapapeles, menu de apagado
 bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | swappy -f -'") end)
-bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css | cliphist decode | wl-copy'") end)
-bind(mod .. " + X",             function() return hl.dsp.exec_cmd("wlogout -b 4") end)
-bind(mod .. " + I",             function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/settings/shell.qml") end)
+bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | rofi -dmenu -i -p Portapapeles -theme " .. quorzant .. "/rofi/list.rasi | cliphist decode | wl-copy'") end)
+bind(mod .. " + X",             function() return hl.dsp.exec_cmd("rofi -show Energia -modi \"Energia:/usr/libexec/quorzant-rofi-power\" -theme " .. quorzant .. "/rofi/list.rasi") end)
+bind(mod .. " + I",             function() return hl.dsp.exec_cmd("quorzant-settings") end)
 bind(mod .. " + N",             function() return hl.dsp.exec_cmd("swaync-client -t -sw") end)
-bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'wofi --dmenu -i -p Atajos -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css < " .. quorzant .. "/atajos.txt'") end)
+bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'rofi -dmenu -i -p Atajos -theme " .. quorzant .. "/rofi/list.rasi < " .. quorzant .. "/atajos.txt'") end)
 
 bind(mod .. " + left",  function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-left") end)
 bind(mod .. " + right", function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-right") end)

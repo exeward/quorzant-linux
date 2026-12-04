@@ -40,7 +40,7 @@ gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 # Hyprland NO esta en los repos oficiales de Fedora 45: viene del COPR de terceros pm4rcin/Hyprland
 # (mantenido en https://github.com/LionHeartP/hyprlandRPM). Se activa solo durante el build.
 dnf5 -y copr enable pm4rcin/Hyprland
-dnf5 install -y hyprland waybar wofi swaybg foot cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
+dnf5 install -y hyprland waybar rofi swaybg foot cmatrix grim slurp wl-clipboard playerctl brightnessctl btop pavucontrol jetbrains-mono-fonts
 dnf5 install -y hyprland-plugins hyprlock hypridle hyprpolkitagent
 dnf5 install -y xdg-desktop-portal-hyprland hyprland-guiutils || true
 dnf5 -y copr disable pm4rcin/Hyprland
@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/bin/quorzant-control
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -150,7 +150,8 @@ printf '[General]\ntheme=catppuccin-mocha-mauve\n' > /etc/xdg/Kvantum/kvantum.kv
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
 for v in 3.0 4.0; do
-    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
+    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24
+gtk-decoration-layout=:minimize,maximize,close\n' > "/etc/gtk-$v/settings.ini"
 done
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
 printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
@@ -177,7 +178,7 @@ sed -i 's/^countme=.*/countme=0/' /etc/yum.repos.d/*.repo 2>/dev/null || true
 
 ### Licencias de los paquetes agregados (queda registrado dentro de la imagen)
 mkdir -p /usr/share/doc/quorzant
-rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar wofi swaybg foot cmatrix quickshell hyprland-plugins hyprlock hypridle hyprpolkitagent > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
+rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE} %{LICENSE}\n' papirus-icon-theme fastfetch cava kitty firefox hyprland waybar rofi swaybg foot cmatrix quickshell hyprland-plugins hyprlock hypridle hyprpolkitagent > /usr/share/doc/quorzant/THIRD-PARTY-RPM.txt
 
 ### Variante NVIDIA (drivers abiertos via akmods; el kernel NO debe cambiar)
 if [[ "${ENABLE_NVIDIA:-0}" == "1" ]]; then

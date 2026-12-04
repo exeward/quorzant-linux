@@ -9,13 +9,13 @@ ShellRoot {
     id: root
 
     readonly property var apps: [
+        { name: "Inicio",   icon: "", iconFile: "/usr/share/quorzant/logo/quorzant-q.png", cmd: "/usr/libexec/quorzant-startmenu", appId: "rofi" },
         { name: "Terminal", icon: "kitty",                    cmd: "/usr/libexec/quorzant-terminal", appId: "kitty" },
-        { name: "Firefox",  icon: "firefox",      cmd: "firefox",         appId: "firefox" },
+        { name: "Firefox",  icon: "firefox",                  cmd: "firefox",         appId: "firefox" },
         { name: "Archivos", icon: "system-file-manager",      cmd: "dolphin",         appId: "org.kde.dolphin" },
         { name: "Steam",    icon: "steam",                    cmd: "sh -c 'command -v steam >/dev/null && exec steam; exec quorzant-control'", appId: "steam" },
-        { name: "Tareas",   icon: "utilities-system-monitor", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
-        { name: "Control",  icon: "security-high",            cmd: "quorzant-control", appId: "org.quorzant.Control" },
-        { name: "Ajustes",  icon: "preferences-system",       cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
+        { name: "Tareas",   icon: "utilities-system-monitor", cmd: "quorzant-tasks",    appId: "org.quorzant.Tasks" },
+        { name: "Ajustes",  icon: "preferences-system",       cmd: "quorzant-settings", appId: "org.quorzant.Settings" }
     ]
 
     function isRunning(appId) {
@@ -85,7 +85,7 @@ ShellRoot {
 
                     Image {
                         id: img
-                        source: "image://icon/" + cell.modelData.icon
+                        source: cell.modelData.iconFile ? ("file://" + cell.modelData.iconFile) : ("image://icon/" + cell.modelData.icon)
                         sourceSize.width: 128
                         sourceSize.height: 128
                         width: 44

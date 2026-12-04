@@ -1,5 +1,7 @@
 #!/bin/sh
-# Quorzant: terminal predeterminada. kitty (fondo #0B0A12 al 88%, sin barras); si kitty no puede
-# iniciar (por ejemplo en maquinas virtuales sin aceleracion grafica), Konsole sin barras.
-kitty "$@" && exit 0
+# Quorzant: terminal predeterminada. kitty (fondo #0B0A12 al 88%, sin barras).
+# En maquinas virtuales (donde kitty no puede usar GL) o si kitty falla: Konsole sin barras.
+if ! systemd-detect-virt --quiet 2>/dev/null; then
+    kitty "$@" && exit 0
+fi
 exec konsole --hide-toolbars --hide-menubar

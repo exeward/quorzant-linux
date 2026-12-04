@@ -22,7 +22,8 @@
 
     "clock": {
         "format": "{:%a %d %b   %H:%M}",
-        "tooltip-format": "{:%A %d de %B de %Y}"
+        "tooltip-format": "{:%A %d de %B de %Y}",
+        "on-click": "swaync-client -t -sw"
     },
     "cpu": {
         "format": " {usage}%",
@@ -35,13 +36,16 @@
     "pulseaudio": {
         "format": " {volume}%",
         "format-muted": "",
-        "on-click": "pavucontrol"
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "pavucontrol"
     },
     "network": {
         "format-wifi": "",
         "format-ethernet": "",
         "format-disconnected": "",
-        "tooltip-format": "{ifname}  {ipaddr}"
+        "tooltip-format": "{ifname}  {ipaddr}",
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "nm-connection-editor"
     },
     "tray": {
         "spacing": 8,

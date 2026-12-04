@@ -105,7 +105,7 @@ class Control(Adw.Application):
         stack.add_titled_with_icon(self.page_system(), "sys", "Sistema", "preferences-system-symbolic")
 
         switcher = Adw.ViewSwitcher(policy=Adw.ViewSwitcherPolicy.WIDE, stack=stack)
-        header = Adw.HeaderBar(title_widget=switcher)
+        header = Adw.HeaderBar(title_widget=switcher, show_start_title_buttons=False, show_end_title_buttons=False)
 
         view = Adw.ToolbarView()
         view.add_top_bar(header)
@@ -220,7 +220,7 @@ class Control(Adw.Application):
         g3 = Adw.PreferencesGroup(title="Herramientas")
         for title, cmd in (
             ("Buscar actualizaciones", "foot -e sh -c 'sudo bootc upgrade; echo; read -p Enter x'"),
-            ("Administrador de tareas", "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml"),
+            ("Administrador de tareas", "quorzant-tasks"),
             ("Ajustes completos de KDE", "systemsettings"),
         ):
             row = Adw.ActionRow(title=title)

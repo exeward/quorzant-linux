@@ -2,6 +2,7 @@
 Type=Application
 Name=Administrador de tareas
 Comment=Procesos y rendimiento
-Exec=env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml
+Exec=quorzant-tasks
 Icon=utilities-system-monitor
+StartupWMClass=org.quorzant.Tasks
 Categories=System;Monitor;

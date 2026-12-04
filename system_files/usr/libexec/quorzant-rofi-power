@@ -1,0 +1,19 @@
+#!/bin/bash
+# Modo "Energia" del menu de inicio y de Super + X (protocolo de scripts de Rofi).
+run() { setsid sh -c "$1" >/dev/null 2>&1 & }
+entry() { printf '%s\0icon\x1f%s\n' "$1" "$2"; }
+if [ -z "$1" ]; then
+    entry "Bloquear" system-lock-screen
+    entry "Suspender" system-suspend
+    entry "Cerrar sesión" system-log-out
+    entry "Reiniciar" system-reboot
+    entry "Apagar" system-shutdown
+    exit 0
+fi
+case "$1" in
+    Bloquear)        run "hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf" ;;
+    Suspender)       run "systemctl suspend" ;;
+    "Cerrar sesión") run "hyprctl dispatch 'hl.dsp.exit()'" ;;
+    Reiniciar)       run "systemctl reboot" ;;
+    Apagar)          run "systemctl poweroff" ;;
+esac

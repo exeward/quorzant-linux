@@ -1,0 +1,8 @@
+#!/bin/sh
+# Quorzant: Menu de Inicio (Rofi). Si ya esta abierto, lo cierra (alternar).
+if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi
+    exit 0
+fi
+exec rofi -show drun -theme /usr/share/quorzant/rofi/startmenu.rasi \
+    -theme-str "textbox-user { str: \"  $(id -un)\"; }"
