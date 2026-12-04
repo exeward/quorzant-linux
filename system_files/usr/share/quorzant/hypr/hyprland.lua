@@ -1,0 +1,189 @@
+-- Quorzant Linux - sesion Hyprland (Hyprland 0.57+, configuracion en Lua).
+-- Mosaico con huecos, esquinas "squircle", vidrio con blur y animaciones con resorte.
+-- Es la config de sistema; para personalizar, copiala a ~/.config/hypr/hyprland.lua
+-- y usa la sesion "Hyprland" (que lee ese archivo).
+--
+-- Cada seccion va dentro de safe(): un error en una parte no dispara el modo de emergencia.
+
+local function safe(name, fn)
+    local ok, err = pcall(fn)
+    if not ok then
+        pcall(function()
+            hl.exec_cmd("sh -c 'echo \"quorzant: " .. name .. ": " .. tostring(err):gsub("[\"'`$\\]", "") .. "\" >> /tmp/quorzant-hypr-errors.log'")
+        end)
+    end
+end
+
+local wallpaper = "/usr/share/wallpapers/QuorzantMono/contents/images/3840x2160.jpg"
+local quorzant  = "/usr/share/quorzant"
+local terminal  = "kitty"
+local widget    = "kitty --config " .. quorzant .. "/kitty/widget.conf"
+
+------------------
+---- MONITORES ----
+------------------
+safe("monitor", function()
+    hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+end)
+
+---------------------
+---- ENTORNO / ENV ----
+---------------------
+safe("env", function()
+    hl.env("XCURSOR_SIZE", "24")
+    hl.env("HYPRCURSOR_SIZE", "24")
+end)
+
+------------------------------------------
+---- ASPECTO: huecos, bordes, vidrio ----
+------------------------------------------
+safe("config", function()
+    hl.config({
+        general = {
+            gaps_in     = 8,
+            gaps_out    = 14,
+            border_size = 1,
+            col = {
+                active_border   = "rgba(ffffff55)",
+                inactive_border = "rgba(ffffff1a)",
+            },
+            resize_on_border = true,
+            layout = "dwindle",
+        },
+
+        decoration = {
+            rounding       = 18,
+            rounding_power = 3.5, -- >2 da esquinas "squircle" (curva continua)
+            active_opacity   = 1.0,
+            inactive_opacity = 0.94,
+
+            shadow = {
+                enabled      = true,
+                range        = 32,
+                render_power = 3,
+                color        = 0x66000000,
+            },
+
+            blur = {
+                enabled  = true,
+                size     = 9,
+                passes   = 3,
+                noise    = 0.02,
+                vibrancy = 0.25,
+            },
+        },
+
+        animations = { enabled = true },
+
+        dwindle = { preserve_split = true },
+
+        misc = {
+            force_default_wallpaper = 0,
+            disable_hyprland_logo   = true,
+        },
+
+        input = {
+            kb_layout    = "latam",
+            follow_mouse = 1,
+            touchpad = { natural_scroll = true },
+        },
+    })
+end)
+
+--------------------------------------------------------------
+---- ANIMACIONES: resortes con ligero rebote (estilo Apple) ----
+--------------------------------------------------------------
+-- Resorte: masa 1, rigidez 200, amortiguacion 22 (~0.78 de amortiguacion critica).
+safe("curvas", function()
+    hl.curve("qzSpring", { type = "spring", mass = 1, stiffness = 200, damping = 22 })
+    hl.curve("qzSoft",   { type = "spring", mass = 1, stiffness = 150, damping = 24 })
+    hl.curve("qzOut",    { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
+    hl.curve("qzFade",   { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
+end)
+
+safe("animaciones", function()
+    hl.animation({ leaf = "global",        enabled = true, speed = 10,  bezier = "default" })
+    hl.animation({ leaf = "windows",       enabled = true, speed = 4.8, spring = "qzSpring" })
+    hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.4, spring = "qzSpring", style = "popin 88%" })
+    hl.animation({ leaf = "windowsOut",    enabled = true, speed = 3.2, bezier = "qzOut",    style = "popin 92%" })
+    hl.animation({ leaf = "fadeIn",        enabled = true, speed = 3.0, bezier = "qzFade" })
+    hl.animation({ leaf = "fadeOut",       enabled = true, speed = 2.6, bezier = "qzFade" })
+    hl.animation({ leaf = "fade",          enabled = true, speed = 3.0, bezier = "qzFade" })
+    hl.animation({ leaf = "border",        enabled = true, speed = 5,   bezier = "qzOut" })
+    hl.animation({ leaf = "layers",        enabled = true, speed = 4,   bezier = "qzOut" })
+    hl.animation({ leaf = "layersIn",      enabled = true, speed = 4.2, spring = "qzSoft",   style = "slide" })
+    hl.animation({ leaf = "layersOut",     enabled = true, speed = 3,   bezier = "qzOut",    style = "slide" })
+    hl.animation({ leaf = "workspaces",    enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
+    hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
+    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
+end)
+
+---------------------------------
+---- CAPAS: vidrio para la barra ----
+---------------------------------
+safe("capas", function()
+    hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-wofi-glass",   match = { namespace = "^launcher$" }, blur = true, ignore_alpha = 0.2 })
+end)
+
+safe("reglas", function()
+    hl.window_rule({ name = "qz-suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+end)
+
+---------------------------------------
+---- ARRANQUE: fondo, barra, widgets ----
+---------------------------------------
+safe("arranque", function()
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
+        hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
+        -- "Widgets": terminales de vidrio (se acomodan solas en mosaico)
+        hl.exec_cmd(widget .. " --class qz-fetch -e sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
+        hl.exec_cmd(widget .. " --class qz-cava -e cava -p " .. quorzant .. "/cava/config")
+        hl.exec_cmd(widget .. " --class qz-matrix -e cmatrix -b -C white")
+    end)
+end)
+
+----------------------------
+---- ATAJOS (estilo Windows) ----
+----------------------------
+local mod = "SUPER"
+
+local function bind(keys, dispatcher_fn, opts)
+    safe("bind " .. keys, function()
+        if opts then hl.bind(keys, dispatcher_fn(), opts) else hl.bind(keys, dispatcher_fn()) end
+    end)
+end
+
+bind(mod .. " + RETURN",        function() return hl.dsp.exec_cmd(terminal) end)
+bind(mod .. " + D",             function() return hl.dsp.exec_cmd("wofi --show drun") end)
+bind(mod .. " + E",             function() return hl.dsp.exec_cmd("dolphin") end)
+bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
+bind("ALT + F4",                function() return hl.dsp.window.close() end)
+bind(mod .. " + F",             function() return hl.dsp.window.fullscreen() end)
+bind(mod .. " + V",             function() return hl.dsp.window.float({ action = "toggle" }) end)
+bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
+bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
+bind(mod .. " + M",             function() return hl.dsp.exit() end)
+bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd(terminal .. " -e btop") end)
+bind(mod .. " + SHIFT + S",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
+bind("PRINT",                   function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
+
+bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)
+bind(mod .. " + right", function() return hl.dsp.focus({ direction = "right" }) end)
+bind(mod .. " + up",    function() return hl.dsp.focus({ direction = "up" }) end)
+bind(mod .. " + down",  function() return hl.dsp.focus({ direction = "down" }) end)
+
+for i = 1, 5 do
+    bind(mod .. " + " .. i,            function() return hl.dsp.focus({ workspace = i }) end)
+    bind(mod .. " + SHIFT + " .. i,    function() return hl.dsp.window.move({ workspace = i }) end)
+end
+
+bind(mod .. " + mouse:272", function() return hl.dsp.window.drag() end,   { mouse = true })
+bind(mod .. " + mouse:273", function() return hl.dsp.window.resize() end, { mouse = true })
+
+bind("XF86AudioRaiseVolume", function() return hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+") end, { locked = true, repeating = true })
+bind("XF86AudioLowerVolume", function() return hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-") end,      { locked = true, repeating = true })
+bind("XF86AudioMute",        function() return hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") end,     { locked = true })
+bind("XF86MonBrightnessUp",  function() return hl.dsp.exec_cmd("brightnessctl set 5%+") end,                          { locked = true, repeating = true })
+bind("XF86MonBrightnessDown",function() return hl.dsp.exec_cmd("brightnessctl set 5%-") end,                          { locked = true, repeating = true })
