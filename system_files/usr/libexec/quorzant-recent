@@ -1,0 +1,7 @@
+#!/bin/sh
+# Quorzant: ultimos archivos abiertos (historial real del sistema). Una ruta por linea; vacio si no hay.
+f="$HOME/.local/share/recently-used.xbel"
+[ -r "$f" ] || exit 0
+grep -o 'href="file://[^"]*"' "$f" | tail -n 4 | sed 's/^href="file:\/\///; s/"$//' | while read -r p; do
+    printf '%b\n' "$(printf '%s' "$p" | sed 's/%/\\x/g')"
+done

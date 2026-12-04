@@ -1,6 +1,5 @@
-// Quorzant Linux - Menu de Inicio (Quickshell), dentro del unico proceso del dock.
-// Estructura: cabecera (avatar + nombre en Plus Jakarta Sans, insignia a la derecha), buscador,
-// cuadricula central 3x3 de tarjetas #181526 y pie con Apagar / Reiniciar / Suspender.
+// Quorzant Linux - Menu de Inicio "Quorzant Violet" (Quickshell), dentro del unico proceso del dock.
+// Centrado sobre el dock: buscador, Ancladas (6x2), Recientes (del sistema) y pie con usuario y energia.
 // Se abre con:  quickshell -p /usr/share/quorzant/shell/shell.qml ipc call startmenu toggle
 import QtQuick
 import Quickshell
@@ -14,13 +13,12 @@ Scope {
     property bool opened: false
     property string query: ""
     property var results: []
+    property var recents: []
 
     readonly property string user: Quickshell.env("USER") || "quorzant"
     readonly property string shownName: profile ? profile.displayName : user
-    readonly property string shownColor: profile ? profile.nameColor : "#f3f4f6"
-    readonly property string shownStatus: profile ? profile.status : "En línea"
-    readonly property string shownBadge: profile ? profile.badge : "Zero Telemetry"
-    readonly property string avatarSrc: (profile && profile.avatar !== "") ? ("file://" + profile.avatar) : ""
+    readonly property string avatarSrc: (profile && profile.avatar !== "") ? ("file://" + profile.avatar) : "file:///usr/share/quorzant/logo/quorzant-logo.png"
+    readonly property string iconDir: "file:///usr/share/icons/Quorzant/scalable/apps/"
 
     function toggle() { opened = !opened }
 
@@ -29,25 +27,39 @@ Scope {
         function toggle(): void { root.opened = !root.opened }
     }
 
-    // aplicaciones fijas de la cuadricula inicial
+    // Apps ancladas: iconos propios del tema Quorzant; las de terceros usan su icono oficial
     readonly property var pinned: [
-        { name: "Terminal",      icon: "utilities-terminal",       cmd: "/usr/libexec/quorzant-terminal" },
-        { name: "Explorador",    icon: "system-file-manager",      cmd: "dolphin" },
-        { name: "Navegador",     icon: "firefox",                  cmd: "firefox" },
-        { name: "Configuración", icon: "preferences-system",       cmd: "quorzant-settings" },
-        { name: "Procesos",      icon: "utilities-system-monitor", cmd: "quorzant-tasks" },
-        { name: "Música",        icon: "spotify",                  cmd: "sh -c 'command -v spotify >/dev/null && exec spotify; flatpak run com.spotify.Client || exec plasma-discover'" },
-        { name: "Steam",         icon: "steam",                    cmd: "sh -c 'command -v steam >/dev/null && exec steam; exec quorzant-control'" },
-        { name: "Quorzant Control", icon: "security-high",         cmd: "quorzant-control" },
-        { name: "Software",      icon: "plasmadiscover",           cmd: "plasma-discover" }
+        { name: "Firefox",     file: "web-browser.svg",              cmd: "firefox" },
+        { name: "Archivos",    file: "system-file-manager.svg",      cmd: "dolphin" },
+        { name: "Terminal",    file: "utilities-terminal.svg",       cmd: "/usr/libexec/quorzant-terminal" },
+        { name: "Tareas",      file: "utilities-system-monitor.svg", cmd: "quorzant-tasks" },
+        { name: "Ajustes",     file: "preferences-system.svg",       cmd: "quorzant-settings" },
+        { name: "Tienda",      file: "system-software-install.svg",  cmd: "sh -c 'command -v plasma-discover >/dev/null && exec plasma-discover || exec quorzant-control'" },
+        { name: "Música",      file: "multimedia-audio-player.svg",  cmd: "sh -c 'command -v elisa >/dev/null && exec elisa || exec quorzant-control'" },
+        { name: "Steam",       icon: "steam", id: "steam",                        cmd: "sh -c 'command -v steam >/dev/null && exec steam || exec quorzant-control'" },
+        { name: "Imágenes",    file: "multimedia-photo-viewer.svg",  cmd: "sh -c 'command -v gwenview >/dev/null && exec gwenview || exec dolphin'" },
+        { name: "Notas",       file: "accessories-text-editor.svg",  cmd: "sh -c 'command -v kate >/dev/null && exec kate || exec gedit'" },
+        { name: "Calculadora", file: "accessories-calculator.svg",   cmd: "sh -c 'command -v kcalc >/dev/null && exec kcalc || exec gnome-calculator'" },
+        { name: "Capturas",    file: "applets-screenshooter.svg",    cmd: "sh -c 'grim -g \"$(slurp)\" - | swappy -f -'" }
     ]
+
+    function iconSrc(it) {
+        if (it.file) return root.iconDir + it.file
+        return "image://icon/" + (it.icon || "application-x-executable")
+    }
+
+    function installed(id) {
+        const l = DesktopEntries.applications.values
+        for (let i = 0; i < l.length; i++) if (l[i].id === id || l[i].id === id + ".desktop") return true
+        return false
+    }
 
     function matches() {
         const q = root.query.trim().toLowerCase()
-        if (q === "") return root.pinned
+        if (q === "") return root.pinned.filter(p => !p.id || root.installed(p.id))
         const list = DesktopEntries.applications.values
         const out = []
-        for (let i = 0; i < list.length && out.length < 9; i++) {
+        for (let i = 0; i < list.length && out.length < 12; i++) {
             const e = list[i]
             if (e.noDisplay) continue
             const hay = ((e.name || "") + " " + (e.genericName || "") + " " + (e.keywords ? e.keywords.join(" ") : "")).toLowerCase()
@@ -57,7 +69,7 @@ Scope {
     }
 
     onQueryChanged: results = matches()
-    onOpenedChanged: if (opened) { query = ""; results = matches() }
+    onOpenedChanged: if (opened) { query = ""; results = matches(); recentProc.running = true }
 
     function launch(item) {
         if (item.entry) item.entry.execute()
@@ -66,11 +78,26 @@ Scope {
     }
     function run(cmd) { Quickshell.execDetached(["sh", "-c", cmd]); opened = false }
 
+    // Recientes: salen del historial real del sistema (recently-used.xbel); si no hay, no se muestra la seccion
+    Process {
+        id: recentProc
+        command: ["/usr/libexec/quorzant-recent"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n").filter(x => x !== "")
+                root.recents = lines.map(p => {
+                    const parts = p.split("/")
+                    return { path: p, name: parts[parts.length - 1], dir: parts.length > 1 ? parts[parts.length - 2] : "" }
+                })
+            }
+        }
+    }
+
     PanelWindow {
         id: win
         visible: root.opened
         anchors { top: true; bottom: true; left: true; right: true }
-        color: "#59000000"
+        color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "qz-startmenu"
@@ -83,137 +110,78 @@ Scope {
 
         Rectangle {
             id: card
-            width: 560
-            height: 700
+            width: 660
+            height: col.implicitHeight + 36
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -30
-            radius: 26
-            color: "#ec0b0a12"
-            border.width: 2
-            border.color: "#8b5cf6"
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 96
+            radius: 20
+            color: "#e0170d2a"
+            border.width: 1
+            border.color: "#579d6bff"
             opacity: root.opened ? 1 : 0
             scale: root.opened ? 1 : 0.97
-            Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            Behavior on scale   { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            transformOrigin: Item.Bottom
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on scale   { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             MouseArea { anchors.fill: parent }
 
             Column {
-                anchors.fill: parent
-                anchors.margins: 26
-                spacing: 18
-
-                // ---------- cabecera ----------
-                Item {
-                    width: parent.width
-                    height: 60
-
-                    Row {
-                        spacing: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        Item {
-                            width: 56; height: 56
-                            RoundImg {
-                                anchors.fill: parent
-                                radiusPx: 28
-                                ring: "#0b0a12"
-                                outline: "#8b5cf6"
-                                outlineW: 2
-                                source: root.avatarSrc
-                                visible: root.avatarSrc !== ""
-                            }
-                            Rectangle {
-                                visible: root.avatarSrc === ""
-                                anchors.fill: parent
-                                radius: 28
-                                color: "#8b5cf6"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: root.shownName.charAt(0).toUpperCase()
-                                    color: "#ffffff"
-                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 24; font.bold: true
-                                }
-                            }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.shownName
-                            color: root.shownColor
-                            font.family: "Plus Jakarta Sans"; font.pixelSize: 26; font.bold: true
-                        }
-                    }
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: lbl.implicitWidth + 8 + 7 + 28
-                        height: 32
-                        radius: 16
-                        color: "#1b1828"
-                        border.width: 1
-                        border.color: "#27223b"
-                        Row {
-                            id: badgeText
-                            anchors.centerIn: parent
-                            spacing: 7
-                            Rectangle { id: dot; width: 8; height: 8; radius: 4; color: "#4ade80"; anchors.verticalCenter: parent.verticalCenter }
-                            Text {
-                                id: lbl
-                                text: root.shownStatus !== "" ? root.shownStatus + " · " + root.shownBadge : root.shownBadge
-                                color: "#d1d5db"
-                                font.family: "Plus Jakarta Sans"; font.pixelSize: 12
-                            }
-                        }
-                    }
-                }
+                id: col
+                x: 18
+                y: 18
+                width: parent.width - 36
+                spacing: 14
 
                 // ---------- buscador ----------
                 Rectangle {
                     width: parent.width
-                    height: 50
-                    radius: 16
-                    color: "#181526"
+                    height: 44
+                    radius: 12
+                    color: "#14ffffff"
                     border.width: 1
-                    border.color: search.activeFocus ? "#8b5cf6" : "#27223b"
-                    Text {
-                        x: 18; anchors.verticalCenter: parent.verticalCenter
-                        text: ""; color: "#9ca3af"
-                        font.family: "Symbols Nerd Font Mono"; font.pixelSize: 15
-                    }
+                    border.color: search.activeFocus ? "#9d6bff" : "#0fffffff"
                     TextInput {
                         id: search
                         anchors.fill: parent
-                        anchors.leftMargin: 46
+                        anchors.leftMargin: 16
                         anchors.rightMargin: 16
                         verticalAlignment: TextInput.AlignVCenter
-                        color: "#f3f4f6"
-                        selectionColor: "#8b5cf6"
-                        font.family: "Plus Jakarta Sans"; font.pixelSize: 15
+                        color: "#f2f3f5"
+                        selectionColor: "#9d6bff"
+                        font.family: "Plus Jakarta Sans"; font.pixelSize: 14
                         clip: true
                         onTextChanged: { root.query = text; grid.currentIndex = 0 }
                         Keys.onEscapePressed: root.opened = false
                         Keys.onReturnPressed: if (root.results.length > 0) root.launch(root.results[Math.max(0, grid.currentIndex)])
                         Keys.onRightPressed: grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 1)
                         Keys.onLeftPressed:  grid.currentIndex = Math.max(0, grid.currentIndex - 1)
-                        Keys.onDownPressed:  grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 3)
-                        Keys.onUpPressed:    grid.currentIndex = Math.max(0, grid.currentIndex - 3)
+                        Keys.onDownPressed:  grid.currentIndex = Math.min(grid.count - 1, grid.currentIndex + 6)
+                        Keys.onUpPressed:    grid.currentIndex = Math.max(0, grid.currentIndex - 6)
                         Text {
                             visible: search.text === ""
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Buscar aplicaciones..."
-                            color: "#6b7280"
+                            text: "Buscar apps, archivos y ajustes…"
+                            color: "#8a82a0"
                             font: search.font
                         }
                     }
                 }
 
-                // ---------- cuadricula 3x3 ----------
+                // ---------- Ancladas / resultados ----------
+                Text {
+                    text: root.query.trim() === "" ? "Ancladas" : "Resultados"
+                    color: "#a99bc4"
+                    font.family: "Plus Jakarta Sans"; font.pixelSize: 12
+                }
+
                 GridView {
                     id: grid
                     width: parent.width
-                    height: 3 * 142
-                    cellWidth: width / 3
-                    cellHeight: 142
+                    height: Math.max(1, Math.ceil(count / 6)) * 99
+                    cellWidth: width / 6
+                    cellHeight: 99
                     interactive: false
                     model: root.results
                     currentIndex: 0
@@ -228,30 +196,28 @@ Scope {
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 6
-                            radius: 18
-                            color: tile.current || ma.containsMouse ? "#2a2145" : "#181526"
-                            border.width: tile.current ? 1 : 0
-                            border.color: "#8b5cf6"
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            anchors.margins: 2
+                            radius: 14
+                            color: tile.current || ma.containsMouse ? "#1fffffff" : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
                         }
                         Image {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: 24
-                            width: 64; height: 64
+                            y: 11
+                            width: 44; height: 44
                             sourceSize.width: 128; sourceSize.height: 128
                             smooth: true
-                            source: "image://icon/" + (tile.modelData.icon || "application-x-executable")
+                            source: root.iconSrc(tile.modelData)
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: 100
-                            width: parent.width - 24
+                            y: 66
+                            width: parent.width - 8
                             horizontalAlignment: Text.AlignHCenter
                             text: tile.modelData.name
                             elide: Text.ElideRight
-                            color: "#f3f4f6"
-                            font.family: "Plus Jakarta Sans"; font.pixelSize: 13; font.weight: Font.Medium
+                            color: "#e8e9ec"
+                            font.family: "Plus Jakarta Sans"; font.pixelSize: 12
                         }
                         MouseArea {
                             id: ma
@@ -263,42 +229,115 @@ Scope {
                     }
                 }
 
-                // ---------- pie: Apagar / Reiniciar / Suspender ----------
-                Row {
+                // ---------- Recientes (solo si el sistema tiene historial) ----------
+                Text {
+                    visible: root.query.trim() === "" && root.recents.length > 0
+                    text: "Recientes"
+                    color: "#a99bc4"
+                    font.family: "Plus Jakarta Sans"; font.pixelSize: 12
+                }
+                Grid {
+                    visible: root.query.trim() === "" && root.recents.length > 0
                     width: parent.width
-                    spacing: 12
+                    columns: 2
+                    spacing: 6
                     Repeater {
-                        model: [
-                            { g: "", label: "Apagar",    cmd: "systemctl poweroff" },
-                            { g: "", label: "Reiniciar", cmd: "systemctl reboot" },
-                            { g: "", label: "Suspender", cmd: "systemctl suspend" }
-                        ]
+                        model: root.recents
                         delegate: Rectangle {
                             required property var modelData
-                            width: (parent.width - 24) / 3
-                            height: 74
-                            radius: 18
-                            color: pm.containsMouse ? "#2a2145" : "#181526"
-                            border.width: 1
-                            border.color: pm.containsMouse ? "#8b5cf6" : "#27223b"
-                            Behavior on color { ColorAnimation { duration: 100 } }
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 6
+                            width: (col.width - 6) / 2
+                            height: 47
+                            radius: 10
+                            color: rm.containsMouse ? "#1fffffff" : "#0fffffff"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Rectangle {
+                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                width: 26; height: 26; radius: 8
+                                color: "#339d6bff"
                                 Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: modelData.g
-                                    color: "#f3f4f6"
-                                    font.family: "Symbols Nerd Font Mono"; font.pixelSize: 20
-                                }
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    text: modelData.label
-                                    color: "#d1d5db"
-                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 12
+                                    anchors.centerIn: parent
+                                    text: ""
+                                    color: "#c2a3ff"
+                                    font.family: "lucide"; font.pixelSize: 14
                                 }
                             }
-                            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: root.run(modelData.cmd) }
+                            Column {
+                                x: 50; anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 62
+                                Text {
+                                    width: parent.width
+                                    text: modelData.name; elide: Text.ElideRight
+                                    color: "#f2f3f5"
+                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 13; font.weight: Font.Medium
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: modelData.dir; elide: Text.ElideRight
+                                    color: "#8a82a0"
+                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 11
+                                }
+                            }
+                            MouseArea {
+                                id: rm
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: root.run("xdg-open '" + modelData.path.replace(/'/g, "'\\''") + "'")
+                            }
+                        }
+                    }
+                }
+
+                // ---------- pie: usuario y energia ----------
+                Rectangle { width: parent.width; height: 1; color: "#14ffffff" }
+                Item {
+                    width: parent.width
+                    height: 44
+
+                    Image {
+                        id: av
+                        x: 0; anchors.verticalCenter: parent.verticalCenter
+                        width: 32; height: 32
+                        source: root.avatarSrc
+                        onStatusChanged: if (status === Image.Error) source = "file:///usr/share/quorzant/logo/quorzant-logo.png"
+                        sourceSize.width: 96; sourceSize.height: 96
+                        smooth: true
+                    }
+                    Column {
+                        x: 44; anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            text: root.shownName
+                            color: "#f2f3f5"
+                            font.family: "Plus Jakarta Sans"; font.pixelSize: 13; font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: "Cuenta local"
+                            color: "#8a82a0"
+                            font.family: "Plus Jakarta Sans"; font.pixelSize: 11
+                        }
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { g: "", tip: "Bloquear",  cmd: "/usr/libexec/quorzant-lock" },
+                                { g: "", tip: "Reiniciar", cmd: "systemctl reboot" },
+                                { g: "", tip: "Apagar",    cmd: "systemctl poweroff" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 34; height: 34; radius: 10
+                                color: pm.containsMouse ? "#2effffff" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.g
+                                    color: "#e8e9ec"
+                                    font.family: "lucide"; font.pixelSize: 17
+                                }
+                                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: root.run(modelData.cmd) }
+                            }
                         }
                     }
                 }
