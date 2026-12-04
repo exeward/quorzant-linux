@@ -18,24 +18,26 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 CSS = b"""
-@define-color accent_bg_color #8b5cf6;
-@define-color accent_color #a855f7;
-@define-color window_bg_color rgba(19, 17, 28, 0.84);
-@define-color view_bg_color rgba(19, 17, 28, 0.60);
+@define-color accent_bg_color #9d6bff;
+@define-color accent_color #c2a3ff;
+@define-color window_bg_color rgba(23, 13, 42, 0.88);
+@define-color view_bg_color transparent;
 @define-color headerbar_bg_color rgba(11, 10, 18, 0.90);
-@define-color card_bg_color rgba(27, 24, 40, 0.78);
-@define-color window_fg_color #f3f4f6;
-.tile { background: #181526; border: 1px solid #27223b; border-radius: 18px; padding: 18px; }
-.tile:hover { border-color: #8b5cf6; background: #1f1a33; }
-.tile-icon { color: #8b5cf6; }
-.tile-title { font-weight: 700; font-size: 15px; }
-.dim { color: #9ca3af; }
-.badge { background: #27223b; border-radius: 12px; padding: 3px 12px; color: #e5e7eb; font-size: 12px; }
-.banner-ph { background-image: linear-gradient(120deg, #3b2a78, #8b5cf6 60%, #a855f7); }
-.profile-name { font-size: 26px; font-weight: 800; }
-.solid-dialog, .solid-dialog.background { background-color: #13111c; }
+@define-color card_bg_color rgba(255, 255, 255, 0.05);
+@define-color window_fg_color #f2f3f5;
+window, .background { font-family: "Plus Jakarta Sans"; }
+.side { background: rgba(0,0,0,0.18); padding: 8px; border-right: 1px solid rgba(157,107,255,0.18); }
+.side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
+.side row:selected { background: #9d6bff; color: white; }
+.side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
+.page-title { font-size: 20px; font-weight: 800; }
+.dim { color: #a99bc4; }
+.badge { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 3px 12px; color: #e8e9ec; font-size: 12px; }
+.solid-dialog, .solid-dialog.background { background-color: #170d2a; }
 .ok { color: #4ade80; }
 .bad { color: #f87171; }
+.banner-ph { background-image: linear-gradient(120deg, #3b2a78, #9d6bff 60%, #c2a3ff); }
+.profile-name { font-size: 26px; font-weight: 800; }
 """
 
 CFG = os.path.expanduser("~/.config/quorzant")
@@ -315,97 +317,162 @@ class Settings(Adw.Application):
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
+        # (clave, titulo, icono, color del icono, constructor, palabras clave)
         self.sections = [
-            ("sistema", "Sistema", "Equipo, pantalla y energía", "computer-symbolic", self.p_sistema,
-             "pantalla escala brillo energia bateria rendimiento equipo kernel"),
-            ("dispositivos", "Dispositivos", "Sonido y Bluetooth", "audio-speakers-symbolic", self.p_dispositivos,
-             "sonido volumen audio bluetooth microfono teclado mouse"),
-            ("red", "Red e Internet", "Wi-Fi, cable y VPN", "network-wireless-symbolic", self.p_red,
-             "wifi wi-fi red internet vpn conexion ethernet"),
-            ("personalizacion", "Personalización", "Fondos y apariencia", "applications-graphics-symbolic", self.p_personalizacion,
-             "fondo wallpaper tema apariencia colores"),
-            ("apps", "Aplicaciones", "Programas y tienda", "view-app-grid-symbolic", self.p_apps,
-             "aplicaciones programas tienda instalar flatpak"),
-            ("cuentas", "Cuentas", "Tu perfil", "avatar-default-symbolic", self.p_cuentas,
-             "cuenta perfil usuario avatar banner nombre estado"),
-            ("gaming", "Gaming EAC v2", "Requisitos y Steam", "applications-games-symbolic", self.p_gaming,
-             "gaming juegos fortnite eac secure boot tpm iommu steam"),
-            ("privacidad", "Privacidad y Escudos", "MAC, DNS y kernel", "security-high-symbolic", self.p_privacidad,
-             "privacidad escudo blindado mac dns seguridad telemetria"),
-            ("seguridad", "Actualización y Seguridad", "Actualizaciones del sistema", "software-update-available-symbolic",
-             self.p_seguridad, "actualizacion actualizar seguridad bootc lockdown bloqueo"),
+            ("sistema", "Sistema", "dialog-information-symbolic", "#8b8dff", self.p_sistema_view, "sistema version actualizacion almacenamiento"),
+            ("personalizacion", "Personalización", "applications-graphics-symbolic", "#e0529c", self.p_personalizacion, "fondo tema apariencia colores"),
+            ("pantalla", "Pantalla", "video-display-symbolic", "#3f8ae0", self.p_sistema, "pantalla escala brillo energia equipo kernel"),
+            ("sonido", "Sonido", "audio-speakers-symbolic", "#e0526c", self.p_dispositivos, "sonido volumen audio bluetooth microfono"),
+            ("teclado", "Teclado", "input-keyboard-symbolic", "#5a6be0", self.p_teclado, "teclado distribucion idioma"),
+            ("red", "Red", "network-wireless-symbolic", "#3fb0d8", self.p_red, "wifi red internet vpn ethernet"),
+            ("barra", "Barra y dock", "view-app-grid-symbolic", "#9d52e0", self.p_barra, "barra dock isla"),
+            ("ventanas", "Ventanas", "window-new-symbolic", "#e0954a", self.p_ventanas, "ventanas mosaico atajos"),
+            ("privacidad", "Privacidad", "security-high-symbolic", "#3fc98a", self.p_privacidad, "privacidad escudo mac dns telemetria"),
+            ("apps", "Aplicaciones", "view-grid-symbolic", "#8a82a0", self.p_apps, "aplicaciones tienda flatpak"),
+            ("cuentas", "Cuentas", "avatar-default-symbolic", "#8a82a0", self.p_cuentas, "cuenta perfil avatar"),
+            ("gaming", "Gaming EAC v2", "applications-games-symbolic", "#8a82a0", self.p_gaming, "gaming juegos eac secure boot steam"),
+            ("seguridad", "Actualización y Seguridad", "software-update-available-symbolic", "#8a82a0", self.p_seguridad, "actualizacion bootc seguridad"),
         ]
+        self.pages = {}
+        self.stack = Gtk.Stack(hexpand=True, vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
 
-        self.nav = Adw.NavigationView()
-        self.nav.add(self.home_page())
+        side = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=230)
+        side.add_css_class("side")
+        user = os.environ.get("USER", "quorzant")
+        head = Gtk.Box(spacing=10, margin_bottom=10, margin_start=6, margin_top=4)
+        head.append(Gtk.Image(icon_name="avatar-default-symbolic", pixel_size=34))
+        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        hv.append(Gtk.Label(label=user, xalign=0))
+        sub = Gtk.Label(label="Cuenta local", xalign=0)
+        sub.add_css_class("dim")
+        hv.append(sub)
+        head.append(hv)
+        hrow = Gtk.ListBoxRow(activatable=False, selectable=False)
+        hrow.set_child(head)
+        side.append(hrow)
+        self.rows = {}
+        for key, title, icon, color, _b, _kw in self.sections:
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10)
+            chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=26, height_request=26)
+            chip.add_css_class("chip")
+            prov2 = Gtk.CssProvider()
+            prov2.load_from_data(("box.chip%s { background: %s; border-radius: 8px; }" % ("." + key, color)).encode())
+            chip.add_css_class(key)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov2, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            chip.append(Gtk.Image(icon_name=icon))
+            box.append(chip)
+            box.append(Gtk.Label(label=title, xalign=0))
+            row.set_child(box)
+            row._key = key
+            side.append(row)
+            self.rows[key] = row
+        side.connect("row-selected", self.on_row)
+        self.side = side
+
+        body = Gtk.Box()
+        body.append(side)
+        body.append(self.stack)
+        view = Adw.ToolbarView()
+        view.set_content(body)
         win = Adw.ApplicationWindow(application=self, title="Configuración", default_width=1000, default_height=700)
-        win.set_content(self.nav)
+        win.set_content(view)
         self.loading = False
+        side.select_row(self.rows["sistema"])
         return win
 
-    # ----- inicio: buscador + cuadricula
-    def home_page(self):
-        search = Gtk.SearchEntry(placeholder_text="Buscar una configuración...", hexpand=True)
-        search.set_size_request(460, -1)
-        sbox = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=24, margin_bottom=22)
-        sbox.append(search)
-
-        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                                min_children_per_line=1, max_children_per_line=3,
-                                row_spacing=14, column_spacing=14, margin_start=36, margin_end=36, margin_bottom=30)
-        self.tiles = []
-        for key, title, desc, icon, _builder, kw in self.sections:
-            btn = Gtk.Button()
-            btn.add_css_class("tile")
-            btn.add_css_class("flat")
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.START)
-            img = Gtk.Image.new_from_icon_name(icon)
-            img.set_pixel_size(34)
-            img.add_css_class("tile-icon")
-            img.set_halign(Gtk.Align.START)
-            t = Gtk.Label(label=title, xalign=0)
-            t.add_css_class("tile-title")
-            d = Gtk.Label(label=desc, xalign=0, wrap=True)
-            d.add_css_class("dim")
-            for w in (img, t, d):
-                box.append(w)
-            btn.set_child(box)
-            btn.connect("clicked", self.open_section, key)
-            self.flow.append(btn)
-            self.tiles.append((btn.get_parent(), (title + " " + desc + " " + kw).lower()))
-
-        def flt(child):
-            q = search.get_text().strip().lower()
-            if not q:
-                return True
-            for ch, hay in self.tiles:
-                if ch is child:
-                    return q in hay
-            return True
-
-        self.flow.set_filter_func(flt)
-        search.connect("search-changed", lambda _s: self.flow.invalidate_filter())
-
-        sc = Gtk.ScrolledWindow(vexpand=True)
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        col.append(sbox)
-        col.append(self.flow)
-        sc.set_child(col)
-        view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Configuración", subtitle=""),
-                                       show_start_title_buttons=False, show_end_title_buttons=False))
-        view.set_content(sc)
-        return Adw.NavigationPage(title="Configuración", child=view, tag="home")
+    def on_row(self, _lb, row):
+        if row is None or not hasattr(row, "_key"):
+            return
+        self.open_section(None, row._key)
 
     def open_section(self, _b, key):
-        for k, title, _d, _i, builder, _kw in self.sections:
+        for k, title, _i, _c, builder, _kw in self.sections:
             if k == key:
-                content = builder()
-                view = Adw.ToolbarView()
-                view.add_top_bar(Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False))
-                view.set_content(content)
-                self.nav.push(Adw.NavigationPage(title=title, child=view, tag=key))
+                if key not in self.pages:
+                    content = builder()
+                    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                    t = Gtk.Label(label=title, xalign=0, margin_top=16, margin_start=24, margin_bottom=2)
+                    t.add_css_class("page-title")
+                    box.append(t)
+                    content.set_vexpand(True)
+                    box.append(content)
+                    self.stack.add_named(box, key)
+                    self.pages[key] = box
+                self.stack.set_visible_child_name(key)
+                if key in self.rows and self.side.get_selected_row() is not self.rows[key]:
+                    self.side.select_row(self.rows[key])
                 return
+
+    # ----- Sistema (como en la demo) -----
+    def p_sistema_view(self):
+        page = Adw.PreferencesPage()
+        g0 = Adw.PreferencesGroup()
+        logo = Gtk.Picture.new_for_filename("/usr/share/quorzant/logo/quorzant-logo.png")
+        logo.set_size_request(96, 96)
+        logo.set_halign(Gtk.Align.CENTER)
+        logo.set_can_shrink(True)
+        title = Gtk.Label(label="Quorzant Linux")
+        title.add_css_class("title-2")
+        tag = Gtk.Label(label="Rendimiento · Privacidad · Libertad")
+        tag.add_css_class("dim")
+        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, margin_bottom=8)
+        for w in (logo, title, tag):
+            hb.append(w)
+        g0.add(hb)
+        page.add(g0)
+        g = Adw.PreferencesGroup()
+        g.add(Adw.ActionRow(title="Versión del sistema", subtitle="Fedora Atomic"))
+        g.add(button_row("Actualizaciones", "Se aplican al reiniciar y se pueden deshacer", "Buscar",
+                         "foot -e sh -c 'sudo bootc upgrade; echo; read -p \"Enter para cerrar\" x'", True))
+        st = os.statvfs("/var")
+        used, total = (st.f_blocks - st.f_bavail) * st.f_frsize, st.f_blocks * st.f_frsize
+        sr = Adw.ActionRow(title="Almacenamiento", subtitle="%d GB usados de %d GB" % (used // 10**9, total // 10**9))
+        bar = Gtk.ProgressBar(fraction=used / max(1, total), valign=Gtk.Align.CENTER, width_request=170)
+        sr.add_suffix(bar)
+        g.add(sr)
+        g.add(button_row("Volver a la versión anterior", "Si algo falla, un reinicio", "Restaurar",
+                         "foot -e sh -c 'sudo bootc rollback; echo; read -p \"Enter para cerrar\" x'"))
+        page.add(g)
+        return page
+
+    def p_teclado(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Distribución")
+        lay = sh("hyprctl getoption input:kb_layout -j")
+        cur = "latam"
+        try:
+            cur = json.loads(lay).get("str", cur)
+        except ValueError:
+            pass
+        g.add(Adw.ActionRow(title="Distribución actual", subtitle=cur))
+        g.add(button_row("Teclado, idioma y entrada", "Ajustes completos de KDE.", "Abrir", "systemsettings kcm_keyboard"))
+        page.add(g)
+        return page
+
+    def p_barra(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Barra superior, dock e isla")
+        g.add(Adw.ActionRow(title="Barra superior", subtitle="Escritorios, ventana activa y estado del equipo."))
+        g.add(Adw.ActionRow(title="Isla dinámica", subtitle="Música, controles, temporizador, sistema y avisos."))
+        g.add(Adw.ActionRow(title="Dock", subtitle="Logo = Inicio. Las apps abiertas muestran un indicador."))
+        g.add(button_row("Reiniciar barra, dock e isla", "Si algo se ve raro, recargá la interfaz.", "Reiniciar",
+                         "pkill waybar; pkill -f quickshell; sleep 1; "
+                         "waybar -c /usr/share/quorzant/waybar/config.jsonc -s /usr/share/quorzant/waybar/style.css & "
+                         "QT_QUICK_BACKEND=software quickshell -p /usr/share/quorzant/shell/shell.qml &"))
+        page.add(g)
+        return page
+
+    def p_ventanas(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title="Ventanas")
+        g.add(Adw.ActionRow(title="Modo Windows", subtitle="Las ventanas flotan; Super+T alterna al mosaico."))
+        g.add(Adw.ActionRow(title="Mover y cambiar tamaño", subtitle="Super + arrastrar con el botón izquierdo o derecho."))
+        g.add(Adw.ActionRow(title="Acoplar", subtitle="Super + flechas izquierda, derecha y arriba."))
+        g.add(button_row("Ver todos los atajos", "Lista rápida de teclas.", "Abrir",
+                         "sh -c 'rofi -dmenu -i -p Atajos -theme /usr/share/quorzant/rofi/list.rasi < /usr/share/quorzant/atajos.txt'"))
+        page.add(g)
+        return page
 
     # ----- secciones
     def p_sistema(self):
