@@ -1,0 +1,3 @@
+#!/bin/sh
+# Quorzant: selector de ventanas (Alt+Tab). Uso: quorzant-switch next|commit
+exec quickshell -p /usr/share/quorzant/shell/shell.qml ipc call switcher "$1"

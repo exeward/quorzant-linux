@@ -101,6 +101,7 @@ Scope {
         WlrLayershell.namespace: "qz-control"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+        Item { anchors.fill: parent; focus: true; Keys.onEscapePressed: root.opened = false }
         MouseArea { anchors.fill: parent; onClicked: root.opened = false }
 
         Rectangle {

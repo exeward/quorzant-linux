@@ -30,19 +30,19 @@ case "$1" in
         [ -n "$dev" ] && exec nmcli device disconnect "$dev" ;;
     bt-state)
         command -v bluetoothctl >/dev/null 2>&1 || { echo unavailable; exit 0; }
-        out=$(bluetoothctl show 2>/dev/null) || { echo unavailable; exit 0; }
+        out=$(timeout 4 bluetoothctl show 2>/dev/null) || { echo unavailable; exit 0; }
         [ -z "$out" ] && { echo unavailable; exit 0; }
         echo "$out" | grep -q "Powered: yes" && echo enabled || echo disabled ;;
     bt-toggle)
-        if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then bluetoothctl power off; else bluetoothctl power on; fi ;;
+        if timeout 4 bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then timeout 6 bluetoothctl power off; else timeout 6 bluetoothctl power on; fi ;;
     bt-list)
         # salida: conectado|mac|nombre
-        bluetoothctl devices Connected 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "1|" mac "|" $0}'
-        bluetoothctl devices Paired 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "0|" mac "|" $0}' | while IFS='|' read -r c m n; do
-            bluetoothctl devices Connected 2>/dev/null | grep -q "$m" || echo "0|$m|$n"
+        timeout 4 bluetoothctl devices Connected 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "1|" mac "|" $0}'
+        timeout 4 bluetoothctl devices Paired 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "0|" mac "|" $0}' | while IFS='|' read -r c m n; do
+            timeout 4 bluetoothctl devices Connected 2>/dev/null | grep -q "$m" || echo "0|$m|$n"
         done ;;
-    bt-connect)    exec bluetoothctl connect "$2" ;;
-    bt-disconnect) exec bluetoothctl disconnect "$2" ;;
+    bt-connect)    exec timeout 20 bluetoothctl connect "$2" ;;
+    bt-disconnect) exec timeout 20 bluetoothctl disconnect "$2" ;;
     bt-scan)       exec bluetoothctl --timeout 8 scan on ;;
     *) echo "uso: quorzant-net {wifi-*|bt-*}" >&2; exit 2 ;;
 esac

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Quorzant: cambia volumen o brillo y muestra el indicador en pantalla (Quickshell). Uso: quorzant-osd vol-up|vol-down|mute|bri-up|bri-down
+case "$1" in
+    vol-up)   wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+    vol-down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+    mute)     wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    bri-up)   brightnessctl set 5%+ >/dev/null 2>&1 ;;
+    bri-down) brightnessctl set 5%- >/dev/null 2>&1 ;;
+    *) exit 2 ;;
+esac
+case "$1" in
+    vol-*|mute)
+        line=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || exit 0
+        v=$(echo "$line" | awk '{printf "%d", $2 * 100 + 0.5}')
+        kind=vol
+        echo "$line" | grep -q MUTED && kind=mute ;;
+    bri-*)
+        v=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub("%", "", $4); print $4}')
+        [ -n "$v" ] || exit 0
+        kind=bri ;;
+esac
+exec quickshell -p /usr/share/quorzant/shell/shell.qml ipc call osd show "$kind" "$v"

@@ -189,7 +189,7 @@ end)
 ---- CAPAS: vidrio (blur) ----
 ---------------------------------
 safe("capas", function()
-    for _, ns in ipairs({ "waybar", "qz-dock", "qz-startmenu", "qz-control", "qz-snap", "rofi",
+    for _, ns in ipairs({ "waybar", "qz-dock", "qz-startmenu", "qz-control", "qz-osd", "qz-switcher", "qz-snap", "rofi",
                           "swaync-control-center", "swaync-notification-window" }) do
         hl.layer_rule({ name = "qz-glass-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.3 })
     end
@@ -277,7 +277,8 @@ bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
 -- Ventanas
 bind("ALT + F4",                function() return hl.dsp.window.close() end)
 bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
-bind("ALT + TAB",               function() return hl.dsp.window.cycle_next() end)
+bind("ALT + TAB",               run("/usr/libexec/quorzant-switch next"))
+bind("ALT_L",                   run("/usr/libexec/quorzant-switch commit"), { release = true })
 bind("F11",                     function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
 bind(mod .. " + F",             function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
 bind(mod .. " + SHIFT + F",     function() return hl.dsp.window.float({ action = "toggle" }) end)
@@ -308,12 +309,12 @@ bind(mod .. " + mouse:272", function() return hl.dsp.window.drag() end,   { mous
 bind(mod .. " + mouse:273", function() return hl.dsp.window.resize() end, { mouse = true })
 
 -- Teclas multimedia y brillo
-bind("XF86AudioRaiseVolume", run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-bind("XF86AudioLowerVolume", run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-bind("XF86AudioMute",        run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+bind("XF86AudioRaiseVolume", run("/usr/libexec/quorzant-osd vol-up"), { locked = true, repeating = true })
+bind("XF86AudioLowerVolume", run("/usr/libexec/quorzant-osd vol-down"),      { locked = true, repeating = true })
+bind("XF86AudioMute",        run("/usr/libexec/quorzant-osd mute"),     { locked = true })
 bind("XF86AudioPlay",        run("playerctl play-pause"),                           { locked = true })
-bind("XF86MonBrightnessUp",  run("brightnessctl set 5%+"),                          { locked = true, repeating = true })
-bind("XF86MonBrightnessDown",run("brightnessctl set 5%-"),                          { locked = true, repeating = true })
+bind("XF86MonBrightnessUp",  run("/usr/libexec/quorzant-osd bri-up"),                          { locked = true, repeating = true })
+bind("XF86MonBrightnessDown",run("/usr/libexec/quorzant-osd bri-down"),                          { locked = true, repeating = true })
 
 ----------------------------------------------------------
 ---- AJUSTES DE USUARIO (opcional, no se pisan al actualizar) ----

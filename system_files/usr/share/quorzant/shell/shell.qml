@@ -7,4 +7,6 @@ ShellRoot {
     Dock { onStartMenuRequested: menu.toggle() }
     StartMenu { id: menu; profile: prof }
     ControlCenter { }
+    Osd { }
+    Switcher { }
 }
