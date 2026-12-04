@@ -1,0 +1,320 @@
+#!/usr/bin/python3
+"""Quorzant: Tienda (GTK4 + libadwaita), diseno Quorzant Violet. Catalogo curado de apps de Flathub.
+Instala, abre y quita con flatpak (por usuario, sin permisos de administrador). Lo instalado sale de `flatpak list`."""
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+CSS = b"""
+@define-color accent_bg_color #9d6bff;
+@define-color accent_color #c2a3ff;
+@define-color window_bg_color rgba(23, 13, 42, 0.88);
+@define-color view_bg_color transparent;
+@define-color window_fg_color #f2f3f5;
+window, .background { font-family: "Plus Jakarta Sans"; }
+.side { background: rgba(0,0,0,0.18); padding: 8px; border-right: 1px solid rgba(157,107,255,0.18); }
+.side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
+.side row:selected { background: #9d6bff; color: white; }
+.side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
+.ptitle { font-size: 22px; font-weight: 800; }
+.sect { font-size: 15px; font-weight: 800; margin-top: 10px; }
+.dim { color: #a99bc4; font-size: 11px; }
+.card { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 12px; }
+.card:hover { background: rgba(255,255,255,0.10); }
+.appname { font-weight: 700; }
+.banner { background-image: linear-gradient(120deg, #1d1a6b, #3a2aa8 55%, #5b3df0); border-radius: 22px; padding: 26px 30px; }
+.banner-title { font-size: 28px; font-weight: 800; }
+button.inst { background: rgba(255,255,255,0.10); border-radius: 12px; padding: 4px 16px; min-height: 26px; font-size: 12px; font-weight: 600; }
+button.inst:hover { background: rgba(255,255,255,0.20); }
+button.inst.on { background: #9d6bff; color: white; }
+button.white { background: white; color: #170d2a; border-radius: 12px; padding: 6px 18px; font-weight: 700; }
+"""
+
+# id de Flathub, nombre, descripcion, categoria, icono simbolico, color
+APPS = [
+    ("com.valvesoftware.Steam", "Steam", "Tu biblioteca de juegos", "juegos", "applications-games-symbolic", "#3f6fe0"),
+    ("org.libreoffice.LibreOffice", "LibreOffice", "Suite de oficina", "trabajo", "x-office-document-symbolic", "#3fc98a"),
+    ("org.videolan.VLC", "VLC", "Reproductor de video", "multimedia", "media-playback-start-symbolic", "#e0954a"),
+    ("com.bitwarden.desktop", "Bitwarden", "Gestor de contraseñas", "seguridad", "security-high-symbolic", "#4a7fe0"),
+    ("org.mozilla.Thunderbird", "Thunderbird", "Correo y calendario", "trabajo", "mail-unread-symbolic", "#3f8ae0"),
+    ("com.obsproject.Studio", "OBS Studio", "Grabar y transmitir", "multimedia", "camera-video-symbolic", "#9d52e0"),
+    ("com.heroicgameslauncher.hgl", "Heroic", "Epic y GOG", "juegos", "applications-games-symbolic", "#7a52e0"),
+    ("org.prismlauncher.PrismLauncher", "Prism Launcher", "Lanzador de Minecraft", "juegos", "applications-games-symbolic", "#3fc98a"),
+    ("net.lutris.Lutris", "Lutris", "Juegos de todas las plataformas", "juegos", "applications-games-symbolic", "#e0954a"),
+    ("org.gimp.GIMP", "GIMP", "Editor de imágenes", "multimedia", "applications-graphics-symbolic", "#e0529c"),
+    ("org.kde.kdenlive", "Kdenlive", "Editor de video", "multimedia", "camera-video-symbolic", "#3fb0d8"),
+    ("org.audacityteam.Audacity", "Audacity", "Editor de audio", "multimedia", "audio-x-generic-symbolic", "#e0526c"),
+    ("org.keepassxc.KeePassXC", "KeePassXC", "Contraseñas sin nube", "seguridad", "dialog-password-symbolic", "#3fc98a"),
+    ("org.signal.Signal", "Signal", "Mensajería privada", "seguridad", "mail-message-new-symbolic", "#3f8ae0"),
+]
+SECTIONS = [
+    ("inicio", "Inicio", "go-home-symbolic", "#8b8dff"),
+    ("juegos", "Juegos", "applications-games-symbolic", "#e0529c"),
+    ("trabajo", "Trabajo", "briefcase-symbolic", "#3f8ae0"),
+    ("multimedia", "Multimedia", "applications-multimedia-symbolic", "#e0526c"),
+    ("seguridad", "Seguridad", "security-high-symbolic", "#5a6be0"),
+    ("biblioteca", "Biblioteca", "folder-symbolic", "#3fb0d8"),
+    ("actualizaciones", "Actualizaciones", "software-update-available-symbolic", "#9d52e0"),
+]
+
+
+def run(cmd, timeout=20):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def installed_ids():
+    return set(run(["flatpak", "list", "--app", "--columns=application"]).split())
+
+
+def has_flathub():
+    return "flathub" in run(["flatpak", "remotes", "--columns=name"])
+
+
+class Store(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.quorzant.Store", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.installed = set()
+        self.buttons = {}
+        self.busy = set()
+
+    def do_activate(self):
+        win = self.props.active_window or self.build()
+        win.present()
+
+    def build(self):
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        prov = Gtk.CssProvider()
+        prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.installed = installed_ids()
+
+        side = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=190)
+        side.add_css_class("side")
+        self.rows = []
+        for key, name, icon, color in SECTIONS:
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=10)
+            chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=26, height_request=26)
+            chip.add_css_class("c_" + key)
+            cp = Gtk.CssProvider()
+            cp.load_from_data((".c_%s { background: %s; border-radius: 8px; }" % (key, color)).encode())
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            chip.append(Gtk.Image(icon_name=icon))
+            box.append(chip)
+            box.append(Gtk.Label(label=name, xalign=0))
+            row.set_child(box)
+            row._key = key
+            side.append(row)
+            self.rows.append(row)
+        side.connect("row-selected", self.on_row)
+
+        self.search = Gtk.SearchEntry(placeholder_text="Buscar apps", width_request=260)
+        self.search.connect("search-changed", self.on_search)
+        self.title = Gtk.Label(label="Inicio", xalign=0, hexpand=True)
+        self.title.add_css_class("ptitle")
+        top = Gtk.Box(margin_top=14, margin_start=22, margin_end=22, margin_bottom=6)
+        top.append(self.title)
+        top.append(self.search)
+        self.content = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        right.append(top)
+        right.append(self.content)
+        body = Gtk.Box()
+        body.append(side)
+        body.append(right)
+        view = Adw.ToolbarView()
+        view.set_content(body)
+        self.win = Adw.ApplicationWindow(application=self, title="Tienda Quorzant", default_width=1000, default_height=700)
+        self.win.set_content(view)
+        side.select_row(self.rows[0])
+        return self.win
+
+    # ---------- vistas ----------
+    def on_row(self, _lb, row):
+        if row is None:
+            return
+        self.search.set_text("")
+        self.show(row._key)
+
+    def on_search(self, entry):
+        q = entry.get_text().strip().lower()
+        if not q:
+            return
+        self.title.set_text("Resultados")
+        hits = [a for a in APPS if q in (a[1] + " " + a[2]).lower()]
+        col = self.column()
+        if hits:
+            col.append(self.grid(hits))
+        col.append(self.dim("Para más apps, buscá en flathub.org o con «flatpak search»."))
+        self.content.set_child(col)
+
+    def column(self):
+        return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=22, margin_end=22, margin_bottom=22)
+
+    def dim(self, text):
+        lb = Gtk.Label(label=text, xalign=0, wrap=True)
+        lb.add_css_class("dim")
+        return lb
+
+    def sect(self, text):
+        lb = Gtk.Label(label=text, xalign=0)
+        lb.add_css_class("sect")
+        return lb
+
+    def show(self, key):
+        self.buttons = {}
+        names = {k: n for k, n, _i, _c in SECTIONS}
+        self.title.set_text(names.get(key, ""))
+        col = self.column()
+        if not has_flathub():
+            bar = Gtk.Box(spacing=10)
+            bar.add_css_class("card")
+            msg = Gtk.Label(label="Flathub no está activado en este equipo.", xalign=0, hexpand=True)
+            btn = Gtk.Button(label="Activar Flathub")
+            btn.add_css_class("inst")
+            btn.add_css_class("on")
+            btn.connect("clicked", lambda _b: self.spawn(
+                ["flatpak", "remote-add", "--if-not-exists", "--user", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"],
+                lambda: self.show(key)))
+            bar.append(msg)
+            bar.append(btn)
+            col.append(bar)
+        if key == "inicio":
+            col.append(self.banner())
+            col.append(self.sect("Para empezar"))
+            col.append(self.grid([a for a in APPS if a[0] in (
+                "com.valvesoftware.Steam", "org.libreoffice.LibreOffice", "org.videolan.VLC",
+                "com.bitwarden.desktop", "org.mozilla.Thunderbird", "com.obsproject.Studio")]))
+            col.append(self.sect("Para jugar"))
+            col.append(self.grid([a for a in APPS if a[3] == "juegos"][:3]))
+        elif key in ("juegos", "trabajo", "multimedia", "seguridad"):
+            col.append(self.grid([a for a in APPS if a[3] == key]))
+        elif key == "biblioteca":
+            self.installed = installed_ids()
+            mine = [a for a in APPS if a[0] in self.installed]
+            others = sorted(self.installed - {a[0] for a in APPS})
+            if mine:
+                col.append(self.grid(mine))
+            if others:
+                col.append(self.sect("Otras apps instaladas"))
+                for i in others:
+                    col.append(self.dim(i))
+            if not mine and not others:
+                col.append(self.dim("Todavía no instalaste apps de Flatpak."))
+        else:
+            col.append(self.sect("Actualizaciones de apps"))
+            col.append(self.dim("Busca e instala las versiones nuevas de tus apps de Flatpak."))
+            btn = Gtk.Button(label="Actualizar todo", halign=Gtk.Align.START)
+            btn.add_css_class("inst")
+            btn.add_css_class("on")
+            btn.connect("clicked", lambda b: self.update_all(b))
+            col.append(btn)
+        self.content.set_child(col)
+
+    def banner(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.FILL)
+        box.add_css_class("banner")
+        t = Gtk.Label(label="Jugá sin vueltas", xalign=0)
+        t.add_css_class("banner-title")
+        d = Gtk.Label(label="Tu biblioteca de juegos, con Proton para los de Windows compatibles.", xalign=0, wrap=True)
+        b = Gtk.Button(label="Ver Steam", halign=Gtk.Align.START, margin_top=6)
+        b.add_css_class("white")
+        b.connect("clicked", lambda _b: self.rows[1].get_parent().select_row(self.rows[1]))
+        for w in (t, d, b):
+            box.append(w)
+        return box
+
+    def grid(self, apps):
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=1,
+                         max_children_per_line=3, row_spacing=10, column_spacing=10)
+        for app in apps:
+            fb.append(self.card(app))
+        return fb
+
+    def card(self, app):
+        appid, name, desc, _cat, icon, color = app
+        box = Gtk.Box(spacing=12)
+        box.add_css_class("card")
+        chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=46, height_request=46)
+        cls = "a" + appid.replace(".", "_").replace("-", "_")
+        chip.add_css_class(cls)
+        cp = Gtk.CssProvider()
+        cp.load_from_data((".%s { background: %s; border-radius: 13px; }" % (cls, color)).encode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        chip.append(Gtk.Image(icon_name=icon, pixel_size=22))
+        box.append(chip)
+        txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+        n = Gtk.Label(label=name, xalign=0)
+        n.add_css_class("appname")
+        d = Gtk.Label(label=desc, xalign=0, wrap=True)
+        d.add_css_class("dim")
+        txt.append(n)
+        txt.append(d)
+        box.append(txt)
+        btn = Gtk.Button(valign=Gtk.Align.CENTER)
+        btn.add_css_class("inst")
+        self.set_btn(btn, appid)
+        btn.connect("clicked", self.on_btn, appid)
+        self.buttons.setdefault(appid, []).append(btn)
+        box.append(btn)
+        return box
+
+    def set_btn(self, btn, appid):
+        if appid in self.busy:
+            btn.set_label("Instalando…")
+            btn.set_sensitive(False)
+            return
+        btn.set_sensitive(True)
+        if appid in self.installed:
+            btn.set_label("Abrir")
+            btn.add_css_class("on")
+        else:
+            btn.set_label("Instalar")
+            btn.remove_css_class("on")
+
+    def refresh_btns(self, appid):
+        for b in self.buttons.get(appid, []):
+            self.set_btn(b, appid)
+
+    # ---------- acciones ----------
+    def on_btn(self, _b, appid):
+        if appid in self.installed:
+            subprocess.Popen(["flatpak", "run", appid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+        self.busy.add(appid)
+        self.refresh_btns(appid)
+
+        def done():
+            self.busy.discard(appid)
+            self.installed = installed_ids()
+            self.refresh_btns(appid)
+        self.spawn(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", appid], done)
+
+    def update_all(self, btn):
+        btn.set_label("Actualizando…")
+        btn.set_sensitive(False)
+
+        def done():
+            btn.set_label("Actualizar todo")
+            btn.set_sensitive(True)
+        self.spawn(["flatpak", "update", "-y", "--noninteractive"], done)
+
+    def spawn(self, cmd, cb):
+        try:
+            p = Gio.Subprocess.new(cmd, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
+        except GLib.Error:
+            GLib.idle_add(cb)
+            return
+        p.wait_async(None, lambda _p, _r: cb())
+
+
+if __name__ == "__main__":
+    sys.exit(Store().run(sys.argv))

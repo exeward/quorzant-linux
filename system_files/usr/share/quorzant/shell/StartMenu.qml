@@ -34,7 +34,7 @@ Scope {
         { name: "Terminal",    file: "utilities-terminal.svg",       cmd: "/usr/libexec/quorzant-terminal" },
         { name: "Tareas",      file: "utilities-system-monitor.svg", cmd: "quorzant-tasks" },
         { name: "Ajustes",     file: "preferences-system.svg",       cmd: "quorzant-settings" },
-        { name: "Tienda",      file: "system-software-install.svg",  cmd: "sh -c 'command -v plasma-discover >/dev/null && exec plasma-discover || exec quorzant-control'" },
+        { name: "Tienda",      file: "system-software-install.svg",  cmd: "quorzant-store" },
         { name: "Música",      file: "multimedia-audio-player.svg",  cmd: "sh -c 'command -v elisa >/dev/null && exec elisa || exec quorzant-control'" },
         { name: "Steam",       icon: "steam", id: "steam",                        cmd: "sh -c 'command -v steam >/dev/null && exec steam || exec quorzant-control'" },
         { name: "Imágenes",    file: "multimedia-photo-viewer.svg",  cmd: "sh -c 'command -v gwenview >/dev/null && exec gwenview || exec dolphin'" },

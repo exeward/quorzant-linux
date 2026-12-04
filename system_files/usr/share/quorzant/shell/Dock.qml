@@ -17,7 +17,7 @@ Scope {
         { name: "Monitor",   icon: "utilities-system-monitor.svg", cmd: "quorzant-tasks",   ids: ["org.quorzant.Tasks"] },
         { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "quorzant-settings", ids: ["org.quorzant.Settings"] },
         { name: "Musica",    icon: "multimedia-audio-player.svg", cmd: "sh -c 'command -v elisa >/dev/null && exec elisa || exec quorzant-control'", ids: ["org.kde.elisa"] },
-        { name: "Tienda",    icon: "system-software-install.svg", cmd: "sh -c 'command -v plasma-discover >/dev/null && exec plasma-discover || exec quorzant-control'", ids: ["org.kde.discover"] }
+        { name: "Tienda",    icon: "system-software-install.svg", cmd: "quorzant-store", ids: ["org.quorzant.Store"] }
     ]
 
     // Devuelve la ventana abierta de una app (o null)
