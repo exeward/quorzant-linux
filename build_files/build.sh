@@ -1,5 +1,5 @@
 #!/bin/bash
-# Quorzant Linux v0.3 - script de build compartido por ambas variantes.
+# Quorzant Linux v0.4 (v0.3 + esenciales de sistema) - script de build compartido por ambas variantes.
 # El escritorio de Quorzant es Hyprland; Plasma queda instalado solo como sesion de respaldo
 # (sin personalizacion propia) hasta que se cambie la base a una imagen sin KDE.
 set -ouex pipefail
@@ -50,6 +50,18 @@ dnf5 install -y quickshell
 
 ### Terminal, iconos y herramientas (repos oficiales de Fedora)
 dnf5 install -y papirus-icon-theme fastfetch cava kitty
+
+### Esenciales de un escritorio completo (repos oficiales de Fedora)
+# red/bluetooth/USB en la bandeja, portapapeles, capturas con editor, visor de imagenes,
+# reproductor, comprimidos, portal GTK (dialogos de abrir/guardar), temas GTK/Qt, menu de apagado
+dnf5 install -y network-manager-applet blueman udiskie cliphist swappy wf-recorder wlogout \
+    loupe mpv file-roller xdg-desktop-portal-gtk power-profiles-daemon \
+    qt6ct kvantum adw-gtk3-theme flatpak cups
+systemctl enable power-profiles-daemon.service cups.socket || true
+
+### Fuera lo que sobra (todo con || true: si un paquete no esta, no rompe el build)
+dnf5 remove -y abrt abrt-desktop abrt-cli abrt-addon-ccpp abrt-addon-kerneloops abrt-addon-vmcore abrt-addon-xorg \
+    kdeconnectd khelpcenter kmousetool kmouth kmag krfb plasma-welcome 2>/dev/null || true
 
 ### Starship: no esta en Fedora -> release oficial del autor, version fija y SHA256 verificado
 STARSHIP_VERSION="v1.27.0"

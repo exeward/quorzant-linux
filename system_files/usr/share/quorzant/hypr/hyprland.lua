@@ -195,6 +195,11 @@ safe("arranque", function()
         -- Bloqueo por inactividad y agente de permisos
         hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle -c " .. quorzant .. "/hypr/hypridle.conf'")
         hl.exec_cmd("sh -c '[ -x /usr/libexec/hyprpolkitagent ] && exec /usr/libexec/hyprpolkitagent'")
+        -- Esenciales de sistema: red, bluetooth, discos USB, portapapeles
+        hl.exec_cmd("sh -c 'command -v nm-applet >/dev/null 2>&1 && exec nm-applet --indicator'")
+        hl.exec_cmd("sh -c 'command -v blueman-applet >/dev/null 2>&1 && exec blueman-applet'")
+        hl.exec_cmd("sh -c 'command -v udiskie >/dev/null 2>&1 && exec udiskie --tray'")
+        hl.exec_cmd("sh -c 'command -v cliphist >/dev/null 2>&1 && exec wl-paste --watch cliphist store'")
         -- "Widgets": terminales de vidrio (se acomodan solas en mosaico)
         hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
         hl.exec_cmd(widget .. " -a qz-cava cava -p " .. quorzant .. "/cava/config")
@@ -228,6 +233,11 @@ bind(mod .. " + M",             function() return hl.dsp.exit() end)
 bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd(terminal .. " -e btop") end)
 bind(mod .. " + SHIFT + S",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
 bind("PRINT",                   function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
+-- Captura con editor, historial del portapapeles, menu de apagado
+bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | swappy -f -'") end)
+bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css | cliphist decode | wl-copy'") end)
+bind(mod .. " + X",             function() return hl.dsp.exec_cmd("wlogout -b 4") end)
+bind(mod .. " + I",             function() return hl.dsp.exec_cmd("systemsettings") end)
 
 bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)
 bind(mod .. " + right", function() return hl.dsp.focus({ direction = "right" }) end)

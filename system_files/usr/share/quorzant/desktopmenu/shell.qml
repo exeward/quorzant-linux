@@ -69,7 +69,8 @@ ShellRoot {
                         { label: "Monitor del sistema",    cmd: "kitty -e btop" },
                         { label: "Bloquear pantalla",      cmd: "hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf" },
                         { label: "Recargar escritorio",    cmd: "hyprctl reload" },
-                        { label: "Cerrar sesion",          cmd: "hyprctl dispatch 'hl.dsp.exit()'" }
+                        { label: "Ajustes del sistema",    cmd: "systemsettings" },
+                        { label: "Apagar / reiniciar / salir", cmd: "wlogout -b 4" }
                     ]
 
                     delegate: Rectangle {
