@@ -13,7 +13,7 @@
     "rewrite": { "^$": "Escritorio", "(.*) — Mozilla Firefox": "Firefox" }
   },
   "clock": {
-    "format": "{:%H:%M  %a %-d}", "locale": "es_AR.UTF-8",
+    "format": "{:%H:%M  %a %d}", "locale": "es_AR.UTF-8",
     "tooltip-format": "<tt>{calendar}</tt>"
   },
   "cpu":    { "format": "<span font_family='lucide'></span> CPU {usage}%", "interval": 3, "on-click": "/usr/libexec/quorzant-terminal -e btop" },

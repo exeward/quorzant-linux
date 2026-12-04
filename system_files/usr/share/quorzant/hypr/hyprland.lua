@@ -69,9 +69,9 @@ safe("config", function()
 
             shadow = {
                 enabled      = true,
-                range        = 30,
+                range        = 14,
                 render_power = 3,
-                color        = 0x73000000,
+                color        = 0x59000000,
             },
 
             blur = {
@@ -104,7 +104,7 @@ end)
 
 -- Resplandor violeta en la ventana activa (si esta version no acepta la clave, queda la sombra neutra)
 safe("sombra activa", function()
-    hl.config({ decoration = { shadow = { color = 0x4d9d6bff, color_inactive = 0x73000000 } } })
+    hl.config({ decoration = { shadow = { color = 0x59000000, color_inactive = 0x40000000 } } })
 end)
 
 --------------------------------------------------------------
