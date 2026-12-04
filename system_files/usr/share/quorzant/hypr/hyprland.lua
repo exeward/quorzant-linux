@@ -16,7 +16,7 @@ end
 
 local wallpaper = "/usr/share/backgrounds/quorzant-aurora.png"
 local quorzant  = "/usr/share/quorzant"
-local terminal  = "kitty"
+local terminal  = "/usr/libexec/quorzant-terminal"
 local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
 
 ------------------
@@ -108,13 +108,16 @@ safe("curvas", function()
     hl.curve("qzSoft",   { type = "spring", mass = 1, stiffness = 150, damping = 24 })
     hl.curve("qzOut",    { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
     hl.curve("qzFade",   { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
+    hl.curve("qzSnap",   { type = "bezier", points = { {0.2, 0.9}, {0.3, 1} } }) -- rapida: abrir, minimizar y acoplar
 end)
 
 safe("animaciones", function()
     hl.animation({ leaf = "global",        enabled = true, speed = 10,  bezier = "default" })
-    hl.animation({ leaf = "windows",       enabled = true, speed = 4.8, spring = "qzSpring" })
-    hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.4, spring = "qzSpring", style = "popin 88%" })
-    hl.animation({ leaf = "windowsOut",    enabled = true, speed = 3.2, bezier = "qzOut",    style = "popin 92%" })
+    hl.animation({ leaf = "windows",       enabled = true, speed = 1.8, bezier = "qzSnap" })
+    hl.animation({ leaf = "windowsIn",     enabled = true, speed = 1.8, bezier = "qzSnap",   style = "popin 90%" })
+    hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.8, bezier = "qzSnap",   style = "popin 90%" })
+    hl.animation({ leaf = "windowsMove",   enabled = true, speed = 1.8, bezier = "qzSnap" })
+    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.8, bezier = "qzSnap", style = "slidefadevert 20%" })
     hl.animation({ leaf = "fadeIn",        enabled = true, speed = 3.0, bezier = "qzFade" })
     hl.animation({ leaf = "fadeOut",       enabled = true, speed = 2.6, bezier = "qzFade" })
     hl.animation({ leaf = "fade",          enabled = true, speed = 3.0, bezier = "qzFade" })
@@ -147,8 +150,8 @@ safe("hyprbars", function()
     hl.config({
         plugin = {
             hyprbars = {
-                bar_height                = 30,
-                bar_color                 = "rgba(0b0a128c)",
+                bar_height                = 32,
+                bar_color                 = "rgba(13111ccc)",
                 bar_blur                  = true,
                 col                       = { text = "rgba(f3f4f6ff)" },
                 bar_text_font             = "JetBrains Mono",
@@ -165,15 +168,15 @@ safe("hyprbars", function()
     })
 
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ef444455)", fg_color = "rgb(ffffff)", size = 16, icon = "x",
+        bg_color = "rgba(ef4444cc)", fg_color = "rgb(ffffff)", size = 20, icon = "✕",
         action = "/usr/libexec/quorzant-win close",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "o",
+        bg_color = "rgba(27223bff)", fg_color = "rgb(f3f4f6)", size = 20, icon = "▢",
         action = "/usr/libexec/quorzant-win max",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "-",
+        bg_color = "rgba(27223bff)", fg_color = "rgb(f3f4f6)", size = 20, icon = "—",
         action = "/usr/libexec/quorzant-win min",
     })
 end)
@@ -259,7 +262,8 @@ bind(mod .. " + F",             function() return hl.dsp.window.fullscreen() end
 bind(mod .. " + V",             function() return hl.dsp.window.float({ action = "toggle" }) end)
 bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
 bind(mod .. " + L",             function() return hl.dsp.exec_cmd("hyprlock -c " .. quorzant .. "/hypr/hyprlock.conf") end)
-bind(mod .. " + Z",             function() return hl.dsp.workspace.toggle_special("minimized") end)
+bind(mod .. " + Z",             function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win menu") end)
+bind(mod .. " + SHIFT + Z",     function() return hl.dsp.workspace.toggle_special("minimized") end)
 bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
 bind(mod .. " + M",             function() return hl.dsp.exit() end)
 bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/taskmanager/shell.qml") end)

@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-win /usr/bin/quorzant-control
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/bin/quorzant-control
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -129,10 +129,15 @@ unzip -q -o /tmp/catppuccin-gtk.zip -d /usr/share/themes
 fetch "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" \
     7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8 /tmp/bibata.tar.xz
 tar -xJf /tmp/bibata.tar.xz -C /usr/share/icons
-fetch "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/v1.14.0/papirus-folders" \
-    b30a6848a00690302accffc050549218b0b114d3178b28bd3a16891817821b06 /usr/bin/papirus-folders
-chmod 0755 /usr/bin/papirus-folders
-papirus-folders -C violet --theme Papirus-Dark || echo "AVISO: papirus-folders no pudo recolorear"
+# Iconos: Tela-circle (GPL-3.0), variante violeta; Papirus queda solo como respaldo de iconos que falten
+fetch "https://github.com/vinceliuice/Tela-circle-icon-theme/archive/c0adf1ab92f564e3b83540441921f26d121b09c3.tar.gz" \
+    3e8afa01b7da9ea9c7afbc315bddd100e738640b1f0ed1c3571dbee5fb7ad289 /tmp/tela.tar.gz
+mkdir -p /tmp/tela && tar -xzf /tmp/tela.tar.gz -C /tmp/tela --strip-components=1
+(cd /tmp/tela && ./install.sh -d /usr/share/icons purple) || echo "AVISO: no se pudo instalar Tela-circle"
+for t in Tela-circle-purple Tela-circle-purple-dark; do
+    [ -f "/usr/share/icons/$t/index.theme" ] && sed -i 's/^Inherits=\(.*\)/Inherits=\1,Papirus-Dark/' "/usr/share/icons/$t/index.theme"
+    gtk-update-icon-cache -f "/usr/share/icons/$t" 2>/dev/null || true
+done
 KV=71105d224fef95dd023691303477ce3eea487457
 mkdir -p /usr/share/Kvantum/catppuccin-mocha-mauve
 fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig" \
@@ -145,7 +150,7 @@ printf '[General]\ntheme=catppuccin-mocha-mauve\n' > /etc/xdg/Kvantum/kvantum.kv
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
 for v in 3.0 4.0; do
-    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Papirus-Dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
+    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
 done
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
 printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
@@ -154,14 +159,17 @@ cat > /etc/dconf/db/local.d/00-quorzant <<'EOF'
 color-scheme='prefer-dark'
 gtk-theme='catppuccin-mocha-mauve-standard+default'
 cursor-theme='Bibata-Modern-Classic'
-icon-theme='Papirus-Dark'
+icon-theme='Tela-circle-purple-dark'
 font-name='Noto Sans 10'
 EOF
 dconf update || true
 # Apps Qt: esquema de colores Breeze oscuro + iconos Papirus
 [ -f /usr/share/color-schemes/BreezeDark.colors ] && cat /usr/share/color-schemes/BreezeDark.colors >> /etc/xdg/kdeglobals || true
 kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key ColorScheme BreezeDark
-kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Papirus-Dark
+kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Tela-circle-purple-dark
+
+# Konsole (respaldo de la terminal): sin barra de menu ni de herramientas, solo la terminal limpia
+sed -i 's|^Exec=konsole\(.*\)$|Exec=konsole --hide-toolbars --hide-menubar\1|' /usr/share/applications/org.kde.konsole.desktop || true
 
 ### Privacidad: sin conteo de usuarios (countme) ni telemetria propia
 systemctl mask rpm-ostree-countme.timer

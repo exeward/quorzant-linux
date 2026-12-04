@@ -8,15 +8,14 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    readonly property string icons: "file:///usr/share/icons/Papirus-Dark/64x64/apps/"
     readonly property var apps: [
-        { name: "Terminal", icon: "kitty.svg",                    cmd: "kitty",           appId: "kitty" },
-        { name: "Firefox",  icon: "org.mozilla.firefox.svg",      cmd: "firefox",         appId: "firefox" },
-        { name: "Archivos", icon: "system-file-manager.svg",      cmd: "dolphin",         appId: "org.kde.dolphin" },
-        { name: "Steam",    icon: "steam.svg",                    cmd: "sh -c 'command -v steam >/dev/null && exec steam; exec quorzant-control'", appId: "steam" },
-        { name: "Tareas",   icon: "utilities-system-monitor.svg", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
-        { name: "Control",  icon: "security-high.svg",            cmd: "quorzant-control", appId: "org.quorzant.Control" },
-        { name: "Ajustes",  icon: "preferences-system.svg",       cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
+        { name: "Terminal", icon: "kitty",                    cmd: "/usr/libexec/quorzant-terminal", appId: "kitty" },
+        { name: "Firefox",  icon: "firefox",      cmd: "firefox",         appId: "firefox" },
+        { name: "Archivos", icon: "system-file-manager",      cmd: "dolphin",         appId: "org.kde.dolphin" },
+        { name: "Steam",    icon: "steam",                    cmd: "sh -c 'command -v steam >/dev/null && exec steam; exec quorzant-control'", appId: "steam" },
+        { name: "Tareas",   icon: "utilities-system-monitor", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
+        { name: "Control",  icon: "security-high",            cmd: "quorzant-control", appId: "org.quorzant.Control" },
+        { name: "Ajustes",  icon: "preferences-system",       cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
     ]
 
     function isRunning(appId) {
@@ -81,12 +80,12 @@ ShellRoot {
                     height: 130
                     readonly property real cx: x + width / 2
                     readonly property real dist: Math.abs(strip.mx - cx)
-                    readonly property real zoom: 1 + 0.75 * Math.exp(-(dist * dist) / (2 * 62 * 62))
+                    readonly property real zoom: 1 + 0.22 * Math.exp(-(dist * dist) / (2 * 70 * 70))
                     property real bounce: 0
 
                     Image {
                         id: img
-                        source: root.icons + cell.modelData.icon
+                        source: "image://icon/" + cell.modelData.icon
                         sourceSize.width: 128
                         sourceSize.height: 128
                         width: 44
@@ -96,14 +95,14 @@ ShellRoot {
                         y: 130 - 12 - 44 - cell.bounce
                         transformOrigin: Item.Bottom
                         scale: cell.zoom
-                        Behavior on scale { SpringAnimation { spring: 5; damping: 0.38; epsilon: 0.002 } }
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     }
 
                     // Nombre al pasar el mouse
                     Rectangle {
-                        visible: cell.zoom > 1.35
+                        visible: cell.zoom > 1.12
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: img.y - 28 - (cell.zoom - 1) * 44
+                        y: img.y - 30 - (cell.zoom - 1) * 44
                         width: label.implicitWidth + 16
                         height: 22
                         radius: 8
@@ -126,7 +125,7 @@ ShellRoot {
                         width: 4
                         height: 4
                         radius: 2
-                        color: "#f2f2f5"
+                        color: "#8b5cf6"
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 130 - 8
                     }

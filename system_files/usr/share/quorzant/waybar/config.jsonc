@@ -16,15 +16,10 @@
     },
 
     "hyprland/workspaces": {
-        "format": "{icon}",
-        "format-icons": {
-            "default": "○",
-            "persistent": "○",
-            "active": "●",
-            "urgent": "◉"
-        },
+        "format": "",
         "persistent-workspaces": { "*": 5 }
     },
+
     "clock": {
         "format": "{:%a %d %b   %H:%M}",
         "tooltip-format": "{:%A %d de %B de %Y}"

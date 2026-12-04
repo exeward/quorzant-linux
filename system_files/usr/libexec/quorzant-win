@@ -1,7 +1,9 @@
 #!/bin/sh
-# Quorzant: acciones de ventana (botones de la barra de titulo y atajos).
-#   quorzant-win close | max | min | snap-left | snap-right | center
-# Deja un registro en /tmp/quorzant-win.log para poder comprobar que el clic llega.
+# Quorzant: acciones de ventana (botones de la barra de titulo, menu de acoplar y atajos).
+#   quorzant-win close | max | full | min | center | menu
+#                snap-left | snap-right | snap-tl | snap-tr | snap-bl | snap-br
+# Siempre respeta la barra superior y el dock (area util), asi nunca tapa el reloj.
+# Deja un registro en /tmp/quorzant-win.log para comprobar que cada clic llega.
 echo "$(date +%T) $*" >> /tmp/quorzant-win.log
 HC=/usr/bin/hyprctl
 if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
@@ -10,40 +12,52 @@ if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
 fi
 d() { "$HC" dispatch "$1" >> /tmp/quorzant-win.log 2>&1; }
 
-# Para encajar necesito que la ventana sea flotante
 ensure_float() {
     [ "$("$HC" -j activewindow 2>/dev/null | jq -r '.floating')" = "true" ] || d 'hl.dsp.window.float({ action = "toggle" })'
 }
-# Area util: debajo de la barra superior y arriba del dock
+
+# Area util del monitor (en pixeles logicos). BAR = barra de titulo de la ventana.
 geom() {
-    mon=$("$HC" -j monitors | jq -r '.[] | select(.focused) | "\(.x) \(.y) \(.width) \(.height) \(.scale)"' | head -1)
-    set -- $mon
+    set -- $("$HC" -j monitors | jq -r '.[] | select(.focused) | "\(.x) \(.y) \(.width) \(.height) \(.scale)"' | head -1)
     MX=$1; MY=$2
     MW=$(awk -v w="$3" -v s="$5" 'BEGIN{printf "%d", w/s}')
     MH=$(awk -v h="$4" -v s="$5" 'BEGIN{printf "%d", h/s}')
-    TOP=52; BOTTOM=96; GAP=12; BAR=30   # BAR = barra de titulo (hyprbars)
-    AW=$((MW - 2*GAP)); AH=$((MH - TOP - BOTTOM - BAR))
-    AX=$((MX + GAP)); AY=$((MY + TOP + BAR))
+    TOP=52; BOTTOM=96; GAP=12; BAR=32
+    AW=$((MW - 2*GAP)); AT=$((MH - TOP - BOTTOM))   # AT: alto total, incluye la barra de titulo
+    AX=$((MX + GAP));   AY=$((MY + TOP))
+    HW=$((AW / 2 - GAP / 2))
+}
+
+place() { # x y ancho alto (de la ventana, sin su barra de titulo)
+    d "hl.dsp.window.resize({ x = $3, y = $4, exact = true })"
+    d "hl.dsp.window.move({ x = $1, y = $2, exact = true })"
 }
 
 case "$1" in
     close) d 'hl.dsp.window.close()' ;;
     max)   d 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })' ;;
+    full)  d 'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })' ;;
     min)
-        # silencioso (no sigue la ventana); si esta version no lo acepta, cae al comun
         "$HC" dispatch 'hl.dsp.window.move({ workspace = "special:minimized", follow = false })' 2>&1 | grep -q '^ok' \
             || d 'hl.dsp.window.move({ workspace = "special:minimized" })'
         ;;
+    menu)  exec env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/snap/shell.qml ;;
     snap-left|snap-right)
         ensure_float; geom
-        HW=$((AW / 2 - 6))
+        H=$((AT - BAR)); Y=$((AY + BAR))
         if [ "$1" = snap-left ]; then X=$AX; else X=$((AX + AW - HW)); fi
-        d "hl.dsp.window.resize({ x = $HW, y = $AH, exact = true })"
-        d "hl.dsp.window.move({ x = $X, y = $AY, exact = true })"
+        place $X $Y $HW $H
+        ;;
+    snap-tl|snap-tr|snap-bl|snap-br)
+        ensure_float; geom
+        H=$(( (AT - GAP) / 2 - BAR ))
+        case "$1" in snap-t*) Y=$((AY + BAR)) ;; *) Y=$((AY + BAR + H + GAP + BAR)) ;; esac
+        case "$1" in snap-*l) X=$AX ;; *) X=$((AX + AW - HW)) ;; esac
+        place $X $Y $HW $H
         ;;
     center)
         ensure_float; geom
-        W=$((AW * 75 / 100)); H=$((AH * 90 / 100))
+        W=$((AW * 75 / 100)); H=$((AT * 90 / 100 - BAR))
         d "hl.dsp.window.resize({ x = $W, y = $H, exact = true })"
         d 'hl.dsp.window.center()'
         ;;

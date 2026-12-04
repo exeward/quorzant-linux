@@ -13,7 +13,8 @@ Super + Abajo        Centrar y restaurar tamano
 Alt + Tab            Cambiar de ventana
 Super + 1..5         Ir al escritorio 1..5
 Super + Shift + 1..5 Mandar ventana al escritorio 1..5
-Super + Z            Mostrar ventanas minimizadas
+Super + Z            Menu de acoplar (mitades, cuadrantes, pantalla completa)
+Super + Shift + Z    Mostrar / ocultar ventanas minimizadas
 Super + L            Bloquear pantalla
 Super + X            Apagar / reiniciar / salir
 Super + C            Historial del portapapeles

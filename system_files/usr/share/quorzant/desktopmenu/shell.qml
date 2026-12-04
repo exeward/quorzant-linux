@@ -62,7 +62,7 @@ ShellRoot {
 
                 Repeater {
                     model: [
-                        { label: "Abrir terminal",         cmd: "kitty" },
+                        { label: "Abrir terminal",         cmd: "/usr/libexec/quorzant-terminal" },
                         { label: "Archivos",               cmd: "dolphin" },
                         { label: "Lanzador de aplicaciones", cmd: "wofi -c /usr/share/quorzant/wofi/config -s /usr/share/quorzant/wofi/style.css" },
                         { label: "Captura de pantalla",    cmd: "sh -c 'grim -g \"$(slurp)\" - | wl-copy'" },

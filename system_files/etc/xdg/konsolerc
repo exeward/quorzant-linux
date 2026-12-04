@@ -1,0 +1,23 @@
+[Desktop Entry]
+DefaultProfile=Quorzant.profile
+
+[KonsoleWindow]
+ShowMenuBarByDefault=false
+RememberWindowSize=false
+
+[MainWindow]
+MenuBar=Disabled
+StatusBar=Disabled
+ToolBarsMovable=Disabled
+
+[MainWindow][Toolbar mainToolBar]
+Hidden=true
+
+[MainWindow][Toolbar sessionToolbar]
+Hidden=true
+
+[Toolbar mainToolBar]
+Hidden=true
+
+[Toolbar sessionToolbar]
+Hidden=true
