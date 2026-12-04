@@ -1,19 +1,29 @@
-# Prompt Quorzant: monocromo, una sola linea.
+# Prompt Quorzant Violet: chips de color, hora a la derecha.
 add_newline = false
-format = "[Q](bold #a78bfa) $directory$git_branch$git_status$character"
+format = "[ Q ](bold bg:#9d6bff fg:#ffffff)$directory$git_branch$git_status$fill$time\n$character"
 
 [directory]
-style = "#c4b5fd"
+format = "[ $path ]($style)"
+style = "bg:#2a1a4d fg:#e8e9ec"
 truncation_length = 3
 
 [git_branch]
-format = "[$branch]($style) "
-style = "#7c6cb0"
+format = "[ $branch ]($style)"
+style = "bg:#1b1030 fg:#c2a3ff"
 
 [git_status]
-format = "[$all_status$ahead_behind]($style) "
-style = "#7c6cb0"
+format = "[$all_status$ahead_behind ]($style)"
+style = "bg:#1b1030 fg:#c2a3ff"
+
+[fill]
+symbol = " "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[ $time ]($style)"
+style = "bg:#1b1030 fg:#9c8fbb"
 
 [character]
-success_symbol = "[>](bold #a78bfa)"
-error_symbol = "[>](bold #7c6cb0)"
+success_symbol = "[❯](bold #9d6bff)"
+error_symbol = "[❯](bold #ff8787)"

@@ -1,5 +1,5 @@
 // Quorzant Linux - Menu de Inicio (Quickshell), dentro del unico proceso del dock.
-// Estructura: cabecera (avatar + nombre en Space Grotesk, insignia a la derecha), buscador,
+// Estructura: cabecera (avatar + nombre en Plus Jakarta Sans, insignia a la derecha), buscador,
 // cuadricula central 3x3 de tarjetas #181526 y pie con Apagar / Reiniciar / Suspender.
 // Se abre con:  quickshell -p /usr/share/quorzant/shell/shell.qml ipc call startmenu toggle
 import QtQuick
@@ -132,7 +132,7 @@ Scope {
                                     anchors.centerIn: parent
                                     text: root.shownName.charAt(0).toUpperCase()
                                     color: "#ffffff"
-                                    font.family: "Space Grotesk"; font.pixelSize: 24; font.bold: true
+                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 24; font.bold: true
                                 }
                             }
                         }
@@ -140,7 +140,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.shownName
                             color: root.shownColor
-                            font.family: "Space Grotesk"; font.pixelSize: 26; font.bold: true
+                            font.family: "Plus Jakarta Sans"; font.pixelSize: 26; font.bold: true
                         }
                     }
                     Rectangle {
@@ -161,7 +161,7 @@ Scope {
                                 id: lbl
                                 text: root.shownStatus !== "" ? root.shownStatus + " · " + root.shownBadge : root.shownBadge
                                 color: "#d1d5db"
-                                font.family: "Space Grotesk"; font.pixelSize: 12
+                                font.family: "Plus Jakarta Sans"; font.pixelSize: 12
                             }
                         }
                     }
@@ -188,7 +188,7 @@ Scope {
                         verticalAlignment: TextInput.AlignVCenter
                         color: "#f3f4f6"
                         selectionColor: "#8b5cf6"
-                        font.family: "Space Grotesk"; font.pixelSize: 15
+                        font.family: "Plus Jakarta Sans"; font.pixelSize: 15
                         clip: true
                         onTextChanged: { root.query = text; grid.currentIndex = 0 }
                         Keys.onEscapePressed: root.opened = false
@@ -251,7 +251,7 @@ Scope {
                             text: tile.modelData.name
                             elide: Text.ElideRight
                             color: "#f3f4f6"
-                            font.family: "Space Grotesk"; font.pixelSize: 13; font.weight: Font.Medium
+                            font.family: "Plus Jakarta Sans"; font.pixelSize: 13; font.weight: Font.Medium
                         }
                         MouseArea {
                             id: ma
@@ -295,7 +295,7 @@ Scope {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: modelData.label
                                     color: "#d1d5db"
-                                    font.family: "Space Grotesk"; font.pixelSize: 12
+                                    font.family: "Plus Jakarta Sans"; font.pixelSize: 12
                                 }
                             }
                             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: root.run(modelData.cmd) }

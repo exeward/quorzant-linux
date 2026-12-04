@@ -1,12 +1,12 @@
 #!/bin/bash
 # Quorzant: genera ~/.config/quorzant/hyprlock.conf desde profile.json (nombre, avatar y banner).
-# Vidrio oscuro #0B0A12, fondo desenfocado, reloj grande en Space Grotesk y estado de los escudos.
+# Vidrio oscuro #0B0A12, fondo desenfocado, reloj grande en Plus Jakarta Sans y estado de los escudos.
 CFG="$HOME/.config/quorzant"
 mkdir -p "$CFG"
 P="$CFG/profile.json"
 NAME=$(jq -r '.displayName // empty' "$P" 2>/dev/null)
 [ -n "$NAME" ] || NAME=$(id -un)
-BG=/usr/share/backgrounds/quorzant-aurora.png
+BG=/usr/share/backgrounds/quorzant-violet.jpg
 [ -s "$CFG/banner.png" ] && BG="$CFG/banner.png"
 AVATAR_BLOCK=""
 if [ -s "$CFG/avatar.png" ]; then
@@ -55,7 +55,7 @@ label {
     text = \$TIME
     color = rgba(243, 244, 246, 1.0)
     font_size = 104
-    font_family = Space Grotesk Bold
+    font_family = Plus Jakarta Sans Bold
     position = 0, 215
     halign = center
     valign = center
@@ -66,7 +66,7 @@ label {
     text = cmd[update:60000] date +"%A, %d de %B"
     color = rgba(156, 163, 175, 1.0)
     font_size = 17
-    font_family = Space Grotesk
+    font_family = Plus Jakarta Sans
     position = 0, 140
     halign = center
     valign = center
@@ -79,7 +79,7 @@ label {
     text = $NAME
     color = rgba(243, 244, 246, 1.0)
     font_size = 26
-    font_family = Space Grotesk Bold
+    font_family = Plus Jakarta Sans Bold
     position = 0, -72
     halign = center
     valign = center
@@ -108,7 +108,7 @@ label {
     text = cmd[update:5000] /usr/libexec/quorzant-lockstatus
     color = rgba(167, 139, 250, 1.0)
     font_size = 13
-    font_family = Space Grotesk
+    font_family = Plus Jakarta Sans
     position = 0, -235
     halign = center
     valign = center

@@ -5,6 +5,5 @@ import Quickshell
 ShellRoot {
     Profile { id: prof }
     Dock { onStartMenuRequested: menu.toggle() }
-    Island {}
     StartMenu { id: menu; profile: prof }
 }

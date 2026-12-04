@@ -1,54 +1,41 @@
+// Quorzant Violet - barra superior (Waybar). Iconos: fuente Lucide (ISC), glifos privados U+E0A9 etc.
 {
-    "layer": "top",
-    "position": "top",
-    "height": 28,
-    "margin-top": 6,
-    "margin-left": 12,
-    "margin-right": 12,
-    "spacing": 6,
-    "modules-left": ["hyprland/workspaces"],
-    "modules-center": ["clock"],
-    "modules-right": ["group/stats"],
+  "name": "top", "layer": "top", "position": "top", "height": 38,
+  "margin-top": 8, "margin-left": 12, "margin-right": 12,
+  "modules-left": ["hyprland/workspaces", "hyprland/window"],
+  "modules-center": ["clock"],
+  "modules-right": ["tray", "cpu", "memory", "pulseaudio", "network", "battery", "custom/noti", "custom/power"],
 
-    "group/stats": {
-        "orientation": "horizontal",
-        "modules": ["cpu", "memory", "pulseaudio", "network", "tray"]
-    },
-
-    "hyprland/workspaces": {
-        "format": "",
-        "persistent-workspaces": { "*": 5 }
-    },
-
-    "clock": {
-        "format": "{:%a %d %b   %H:%M}",
-        "tooltip-format": "{:%A %d de %B de %Y}",
-        "on-click": "swaync-client -t -sw"
-    },
-    "cpu": {
-        "format": " {usage}%",
-        "interval": 2
-    },
-    "memory": {
-        "format": " {used:0.1f}G",
-        "interval": 3
-    },
-    "pulseaudio": {
-        "format": " {volume}%",
-        "format-muted": "",
-        "on-click": "swaync-client -t -sw",
-        "on-click-right": "pavucontrol"
-    },
-    "network": {
-        "format-wifi": "",
-        "format-ethernet": "",
-        "format-disconnected": "",
-        "tooltip-format": "{ifname}  {ipaddr}",
-        "on-click": "swaync-client -t -sw",
-        "on-click-right": "nm-connection-editor"
-    },
-    "tray": {
-        "spacing": 8,
-        "icon-size": 16
-    }
+  "hyprland/workspaces": { "format": "{id}", "on-click": "activate", "persistent-workspaces": { "*": 4 } },
+  "hyprland/window": {
+    "max-length": 40, "separate-outputs": true,
+    "format": "{title}",
+    "rewrite": { "^$": "Escritorio", "(.*) — Mozilla Firefox": "Firefox" }
+  },
+  "clock": {
+    "format": "{:%H:%M  %a %d}", "locale": "es_AR.UTF-8",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  },
+  "cpu":    { "format": "<span font_family='lucide'></span> {usage}%", "interval": 3, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
+  "memory": { "format": "<span font_family='lucide'></span> {percentage}%", "interval": 5, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
+  "pulseaudio": {
+    "format": "<span font_family='lucide'></span> {volume}%",
+    "format-muted": "<span font_family='lucide'></span> mute",
+    "on-click": "pavucontrol"
+  },
+  "network": {
+    "format-wifi": "<span font_family='lucide'></span> {signalStrength}%",
+    "format-ethernet": "<span font_family='lucide'></span> RED",
+    "format-disconnected": "<span font_family='lucide'></span> sin red",
+    "tooltip-format": "{ifname} {ipaddr}",
+    "on-click": "nm-connection-editor"
+  },
+  "battery": {
+    "format": "<span font_family='lucide'></span> {capacity}%",
+    "format-charging": "<span font_family='lucide'></span> {capacity}%",
+    "states": { "warning": 25, "critical": 10 }
+  },
+  "tray": { "spacing": 8, "icon-size": 16 },
+  "custom/noti":  { "format": "<span font_family='lucide'></span>", "tooltip-format": "Notificaciones", "on-click": "swaync-client -t -sw" },
+  "custom/power": { "format": "<span font_family='lucide'></span>", "tooltip-format": "Energia", "on-click": "rofi -show Energia -modi 'Energia:/usr/libexec/quorzant-rofi-power' -theme /usr/share/quorzant/rofi/list.rasi" }
 }

@@ -1,8 +1,6 @@
 -- Quorzant Linux - sesion Hyprland (Hyprland 0.57+, configuracion en Lua).
--- Mosaico con huecos, esquinas "squircle", vidrio con blur y animaciones con resorte.
--- Es la config de sistema; para personalizar, copiala a ~/.config/hypr/hyprland.lua
--- y usa la sesion "Hyprland" (que lee ese archivo).
---
+-- Diseno "Quorzant Violet": acento #9d6bff, paneles rgba(23,13,42,.66) con blur, radio 14.
+-- Modo Windows por defecto (ventanas flotantes); Super+T alterna a mosaico.
 -- Cada seccion va dentro de safe(): un error en una parte no dispara el modo de emergencia.
 
 local function safe(name, fn)
@@ -14,17 +12,16 @@ local function safe(name, fn)
     end
 end
 
-local wallpaper = "/usr/share/backgrounds/quorzant-aurora.png"
+local wallpaper = "/usr/share/backgrounds/quorzant-violet.jpg"
 local quorzant  = "/usr/share/quorzant"
 local terminal  = "/usr/libexec/quorzant-terminal"
-local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
 
 ------------------
 ---- MONITORES ----
 ------------------
 safe("monitor", function()
-    -- Escala 1 por defecto: "auto" elegia 2x en pantallas virtuales y dejaba todo gigante.
-    -- En pantallas 4K / HiDPI se cambia en ~/.config/quorzant/user.lua (ver mas abajo).
+    -- Escala 1 por defecto ("auto" elegia 2x en pantallas virtuales); en 4K se cambia en
+    -- ~/.config/quorzant/user.lua (ver al final).
     hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 end)
 
@@ -34,7 +31,6 @@ end)
 safe("env", function()
     hl.env("XCURSOR_SIZE", "24")
     hl.env("HYPRCURSOR_SIZE", "24")
-    -- Apps Qt (Dolphin, Ajustes) con el tema oscuro de KDE; GTK lo toma de /etc/gtk-*/settings.ini
     hl.env("QT_QPA_PLATFORMTHEME", "kde")
     hl.env("QT_STYLE_OVERRIDE", "kvantum")
     hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
@@ -55,28 +51,27 @@ end)
 safe("config", function()
     hl.config({
         general = {
-            gaps_in     = 6,
+            gaps_in     = 5,
             gaps_out    = 12,
-            border_size = 2,
+            border_size = 1,
             col = {
-                active_border   = "rgba(8B5CF6ee)",
-                inactive_border = "rgba(27223Baa)",
+                active_border   = "rgba(9d6bffee)",
+                inactive_border = "rgba(be96ff29)",
             },
             resize_on_border = true,
             layout = "dwindle",
         },
 
         decoration = {
-            rounding       = 14,
-            rounding_power = 3.5, -- >2 da esquinas "squircle" (curva continua)
-            active_opacity   = 0.94,
-            inactive_opacity = 0.88,
+            rounding         = 14,
+            active_opacity   = 1.0,
+            inactive_opacity = 0.94,
 
             shadow = {
                 enabled      = true,
-                range        = 32,
+                range        = 30,
                 render_power = 3,
-                color        = 0x66000000,
+                color        = 0x73000000,
             },
 
             blur = {
@@ -91,8 +86,7 @@ safe("config", function()
         },
 
         animations = { enabled = true },
-
-        dwindle = { preserve_split = true },
+        dwindle    = { preserve_split = true },
 
         misc = {
             force_default_wallpaper = 0,
@@ -101,49 +95,44 @@ safe("config", function()
 
         input = {
             kb_layout    = "latam",
+            numlock_by_default = true,
             follow_mouse = 1,
             touchpad = { natural_scroll = true },
         },
     })
 end)
 
+-- Resplandor violeta en la ventana activa (si esta version no acepta la clave, queda la sombra neutra)
+safe("sombra activa", function()
+    hl.config({ decoration = { shadow = { color = 0x4d9d6bff, color_inactive = 0x73000000 } } })
+end)
+
 --------------------------------------------------------------
----- ANIMACIONES: resortes con ligero rebote (estilo Apple) ----
+---- ANIMACIONES: cubic-bezier(.22,1,.36,1) como en la demo ----
 --------------------------------------------------------------
--- Resorte: masa 1, rigidez 200, amortiguacion 22 (~0.78 de amortiguacion critica).
 safe("curvas", function()
-    hl.curve("qzSpring", { type = "spring", mass = 1, stiffness = 200, damping = 22 })
-    hl.curve("qzSoft",   { type = "spring", mass = 1, stiffness = 150, damping = 24 })
-    hl.curve("qzOut",    { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
-    hl.curve("qzFade",   { type = "bezier", points = { {0.4, 0}, {0.2, 1} } })
-    hl.curve("qzSnap",   { type = "bezier", points = { {0.2, 0.9}, {0.3, 1} } }) -- rapida: abrir, minimizar y acoplar
+    hl.curve("suave", { type = "bezier", points = { {0.22, 1}, {0.36, 1} } })
 end)
 
 safe("animaciones", function()
-    hl.animation({ leaf = "global",        enabled = true, speed = 10,  bezier = "default" })
-    hl.animation({ leaf = "windows",       enabled = true, speed = 1.8, bezier = "qzSnap" })
-    hl.animation({ leaf = "windowsIn",     enabled = true, speed = 1.8, bezier = "qzSnap",   style = "popin 90%" })
-    hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.8, bezier = "qzSnap",   style = "popin 90%" })
-    hl.animation({ leaf = "windowsMove",   enabled = true, speed = 1.8, bezier = "qzSnap" })
-    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 1.8, bezier = "qzSnap", style = "slidefadevert 20%" })
-    hl.animation({ leaf = "fadeIn",        enabled = true, speed = 3.0, bezier = "qzFade" })
-    hl.animation({ leaf = "fadeOut",       enabled = true, speed = 2.6, bezier = "qzFade" })
-    hl.animation({ leaf = "fade",          enabled = true, speed = 3.0, bezier = "qzFade" })
-    hl.animation({ leaf = "border",        enabled = true, speed = 5,   bezier = "qzOut" })
-    hl.animation({ leaf = "layers",        enabled = true, speed = 4,   bezier = "qzOut" })
-    hl.animation({ leaf = "layersIn",      enabled = true, speed = 4.2, spring = "qzSoft",   style = "slide" })
-    hl.animation({ leaf = "layersOut",     enabled = true, speed = 3,   bezier = "qzOut",    style = "slide" })
-    hl.animation({ leaf = "workspaces",    enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
-    hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
-    hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4.4, spring = "qzSoft",   style = "slide" })
+    hl.animation({ leaf = "global",           enabled = true, speed = 10,  bezier = "default" })
+    hl.animation({ leaf = "windows",          enabled = true, speed = 4.5, bezier = "suave" })
+    hl.animation({ leaf = "windowsIn",        enabled = true, speed = 4.5, bezier = "suave", style = "popin 90%" })
+    hl.animation({ leaf = "windowsOut",       enabled = true, speed = 4.0, bezier = "suave", style = "popin 90%" })
+    hl.animation({ leaf = "windowsMove",      enabled = true, speed = 4.5, bezier = "suave" })
+    -- minimizar: la ventana baja hacia el dock
+    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4.5, bezier = "suave", style = "slidefadevert 20%" })
+    hl.animation({ leaf = "fade",             enabled = true, speed = 4,   bezier = "suave" })
+    hl.animation({ leaf = "border",           enabled = true, speed = 5,   bezier = "suave" })
+    hl.animation({ leaf = "layers",           enabled = true, speed = 3,   bezier = "suave", style = "fade" })
+    hl.animation({ leaf = "workspaces",       enabled = true, speed = 5,   bezier = "suave", style = "slide" })
 end)
 
 --------------------------------------------------------------
----- BARRA DE TITULO con botones minimizar / maximizar / cerrar ----
+---- BARRA DE TITULO con minimizar / maximizar / cerrar ----
 --------------------------------------------------------------
--- Plugin hyprbars (paquete hyprland-plugins). Titulo a la izquierda y botones a la derecha,
--- como en Windows. Los botones se listan de derecha a izquierda: cerrar, maximizar, minimizar.
--- "Minimizar" manda la ventana al escritorio especial "minimized" (Super+Z lo muestra o oculta).
+-- Plugin hyprbars. Titulo a la izquierda (gris #9a9da6) y botones a la derecha. Limite del plugin:
+-- los botones son circulos con un simbolo (la demo usa cuadrados redondeados con hover).
 safe("hyprbars", function()
     local loaded = false
     for _, path in ipairs({
@@ -158,12 +147,12 @@ safe("hyprbars", function()
     hl.config({
         plugin = {
             hyprbars = {
-                bar_height                = 32,
-                bar_color                 = "rgba(13111ccc)",
+                bar_height                = 34,
+                bar_color                 = "rgba(0f091ce6)",
                 bar_blur                  = true,
-                col                       = { text = "rgba(f3f4f6ff)" },
-                bar_text_font             = "JetBrains Mono",
-                bar_text_size             = 11,
+                col                       = { text = "rgba(9a9da6ff)" },
+                bar_text_font             = "Plus Jakarta Sans",
+                bar_text_size             = 12,
                 bar_text_align            = "left",
                 bar_buttons_alignment     = "right",
                 bar_part_of_window        = true,
@@ -176,41 +165,36 @@ safe("hyprbars", function()
     })
 
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ef4444cc)", fg_color = "rgb(ffffff)", size = 20, icon = "✕",
+        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "✕",
         action = "/usr/libexec/quorzant-win close",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(27223bff)", fg_color = "rgb(f3f4f6)", size = 20, icon = "▢",
+        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "▢",
         action = "/usr/libexec/quorzant-win max",
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(27223bff)", fg_color = "rgb(f3f4f6)", size = 20, icon = "—",
+        bg_color = "rgba(ffffff12)", fg_color = "rgb(9a9da6)", size = 22, icon = "—",
         action = "/usr/libexec/quorzant-win min",
     })
 end)
 
 ---------------------------------
----- CAPAS: vidrio para la barra ----
+---- CAPAS: vidrio (blur) ----
 ---------------------------------
--- Borde con degradado violeta (si esta version no acepta la forma de tabla, queda el color solido de arriba)
-safe("bordes", function()
-    local ok = pcall(hl.config, { general = { col = { active_border = { colors = { "rgba(8B5CF6ee)", "rgba(A855F7ee)" }, angle = 45 } } } })
-    if not ok then pcall(hl.config, { general = { col = { active_border = "rgba(8B5CF6ee) rgba(A855F7ee) 45deg" } } }) end
-end)
-
 safe("capas", function()
-    hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-island-glass", match = { namespace = "^qz-island$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-menu-glass",   match = { namespace = "^qz-startmenu$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-snap-glass",   match = { namespace = "^qz-snap$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-rofi-glass",  match = { namespace = "^rofi$" }, blur = true, ignore_alpha = 0.2 })
+    for _, ns in ipairs({ "waybar", "qz-dock", "qz-startmenu", "qz-snap", "rofi",
+                          "swaync-control-center", "swaync-notification-window" }) do
+        hl.layer_rule({ name = "qz-glass-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.3 })
+    end
 end)
 
--- Todas las ventanas: flotantes, centradas y de tamano comodo (estilo escritorio tradicional).
--- Las reglas de abajo (widgets, apps propias) las pisan.
+----------------------------------------------------
+---- VENTANAS: modo Windows (flotantes y centradas) ----
+----------------------------------------------------
+local flotar = nil
 safe("reglas globales", function()
-    hl.window_rule({ name = "qz-float-all", match = { class = ".*" }, float = true, center = true, size = "(monitor_w*0.75) (monitor_h*0.78)" })
+    flotar = hl.window_rule({ name = "qz-float-all", match = { class = ".*" }, float = true, center = true,
+                              size = "(monitor_w*0.62) (monitor_h*0.72)" })
 end)
 
 -- Juegos y video: sin transparencia para no perder nitidez ni rendimiento
@@ -219,8 +203,7 @@ safe("opacos", function()
     hl.window_rule({ name = "qz-opaque-games", match = { class = "^(steam_app_.*|gamescope|mpv|vlc)$" }, opaque = true })
 end)
 
--- Apps propias (Libadwaita): ocultan sus botones de ventana para no duplicar los de hyprbars;
--- aca solo se les da un tamano comodo.
+-- Apps propias (Libadwaita): tamano comodo (ocultan sus botones para no duplicar los de hyprbars)
 safe("apps propias", function()
     hl.window_rule({ name = "qz-apps-size", match = { class = "^org[.]quorzant[.]" }, size = "940 640" })
 end)
@@ -230,20 +213,15 @@ safe("minimizar", function()
     hl.on("window.minimize", function() hl.exec_cmd("/usr/libexec/quorzant-win min") end)
 end)
 
-safe("reglas", function()
-    -- Widgets: ventanas flotantes en posiciones fijas, sin robar el foco ni tapar el trabajo
-    hl.window_rule({ name = "qz-w-fetch",  match = { class = "^qz-fetch$" },  float = true, no_initial_focus = true, size = "440 300", move = "24 64" })
-end)
-
 ---------------------------------------
----- ARRANQUE: fondo, barra, widgets ----
+---- ARRANQUE: fondo, barra, dock ----
 ---------------------------------------
 safe("arranque", function()
     hl.on("hyprland.start", function()
         hl.exec_cmd("/usr/libexec/quorzant-apply-theme")
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Centro de notificaciones (swaync) y UN solo proceso de Quickshell: dock, isla y menu de inicio
+        -- Centro de notificaciones (swaync) y UN solo proceso de Quickshell (dock y menu de inicio)
         hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/shell/shell.qml'")
         -- Bloqueo por inactividad y agente de permisos
@@ -254,8 +232,6 @@ safe("arranque", function()
         hl.exec_cmd("sh -c 'command -v blueman-applet >/dev/null 2>&1 && exec blueman-applet'")
         hl.exec_cmd("sh -c 'command -v udiskie >/dev/null 2>&1 && exec udiskie --tray'")
         hl.exec_cmd("sh -c 'command -v cliphist >/dev/null 2>&1 && exec wl-paste --watch cliphist store'")
-        -- Terminal con fastfetch (unico "widget" del escritorio)
-        hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
     end)
 end)
 
@@ -269,38 +245,52 @@ local function bind(keys, dispatcher_fn, opts)
         if opts then hl.bind(keys, dispatcher_fn(), opts) else hl.bind(keys, dispatcher_fn()) end
     end)
 end
+local function run(cmd) return function() return hl.dsp.exec_cmd(cmd) end end
 
-bind(mod .. " + RETURN",        function() return hl.dsp.exec_cmd(terminal) end)
--- Toque corto de la tecla Super: menu de inicio (al soltarla)
-bind("SUPER_L",                 function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-startmenu") end, { release = true })
-bind(mod .. " + D",             function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-startmenu") end)
-bind(mod .. " + E",             function() return hl.dsp.exec_cmd("dolphin") end)
-bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
-bind("ALT + F4",                function() return hl.dsp.window.close() end)
-bind(mod .. " + F",             function() return hl.dsp.window.fullscreen() end)
-bind(mod .. " + V",             function() return hl.dsp.window.float({ action = "toggle" }) end)
-bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
-bind(mod .. " + L",             function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-lock") end)
-bind(mod .. " + Z",             function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win menu") end)
-bind(mod .. " + SHIFT + Z",     function() return hl.dsp.workspace.toggle_special("minimized") end)
+-- Programas
+bind(mod .. " + RETURN",        run(terminal))
+bind("CTRL + ALT + T",          run(terminal))
+bind(mod .. " + E",             run("dolphin"))
+bind(mod .. " + B",             run("firefox"))
+bind(mod .. " + I",             run("quorzant-settings"))
+bind("CTRL + SHIFT + ESCAPE",   run("quorzant-tasks"))
+-- Inicio: toque corto de la tecla Super (al soltarla) o Super + D
+bind("SUPER_L",                 run("/usr/libexec/quorzant-startmenu"), { release = true })
+bind(mod .. " + D",             run("/usr/libexec/quorzant-startmenu"))
+-- Sistema
+bind(mod .. " + L",             run("/usr/libexec/quorzant-lock"))
+bind(mod .. " + N",             run("swaync-client -t -sw"))
+bind(mod .. " + X",             run("rofi -show Energia -modi \"Energia:/usr/libexec/quorzant-rofi-power\" -theme " .. quorzant .. "/rofi/list.rasi"))
+bind(mod .. " + V",             run("sh -c 'cliphist list | rofi -dmenu -i -p Portapapeles -theme " .. quorzant .. "/rofi/list.rasi | cliphist decode | wl-copy'"))
+bind(mod .. " + SHIFT + S",     run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))
+bind("PRINT",                   run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))
+bind(mod .. " + SHIFT + A",     run("sh -c 'grim -g \"$(slurp)\" - | swappy -f -'"))
+bind(mod .. " + F1",            run("sh -c 'rofi -dmenu -i -p Atajos -theme " .. quorzant .. "/rofi/list.rasi < " .. quorzant .. "/atajos.txt'"))
 bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
-bind(mod .. " + M",             function() return hl.dsp.exit() end)
-bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd("quorzant-tasks") end)
-bind(mod .. " + SHIFT + S",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
-bind("PRINT",                   function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
--- Captura con editor, historial del portapapeles, menu de apagado
-bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | swappy -f -'") end)
-bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | rofi -dmenu -i -p Portapapeles -theme " .. quorzant .. "/rofi/list.rasi | cliphist decode | wl-copy'") end)
-bind(mod .. " + X",             function() return hl.dsp.exec_cmd("rofi -show Energia -modi \"Energia:/usr/libexec/quorzant-rofi-power\" -theme " .. quorzant .. "/rofi/list.rasi") end)
-bind(mod .. " + I",             function() return hl.dsp.exec_cmd("quorzant-settings") end)
-bind(mod .. " + N",             function() return hl.dsp.exec_cmd("swaync-client -t -sw") end)
-bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'rofi -dmenu -i -p Atajos -theme " .. quorzant .. "/rofi/list.rasi < " .. quorzant .. "/atajos.txt'") end)
-
-bind(mod .. " + left",  function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-left") end)
-bind(mod .. " + right", function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win snap-right") end)
-bind(mod .. " + up",    function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win max") end)
-bind(mod .. " + down",  function() return hl.dsp.exec_cmd("/usr/libexec/quorzant-win center") end)
+-- Ventanas
+bind("ALT + F4",                function() return hl.dsp.window.close() end)
+bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
 bind("ALT + TAB",               function() return hl.dsp.window.cycle_next() end)
+bind("F11",                     function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
+bind(mod .. " + F",             function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
+bind(mod .. " + SHIFT + F",     function() return hl.dsp.window.float({ action = "toggle" }) end)
+bind(mod .. " + left",          run("/usr/libexec/quorzant-win snap-left"))
+bind(mod .. " + right",         run("/usr/libexec/quorzant-win snap-right"))
+bind(mod .. " + up",            run("/usr/libexec/quorzant-win max"))
+bind(mod .. " + down",          run("/usr/libexec/quorzant-win center"))
+bind(mod .. " + Z",             run("/usr/libexec/quorzant-win menu"))
+bind(mod .. " + SHIFT + Z",     function() return hl.dsp.workspace.toggle_special("minimized") end)
+bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
+
+-- Super+T: alterna modo Windows (flotantes) y mosaico
+local mosaico = false
+bind(mod .. " + T", function()
+    return function()
+        mosaico = not mosaico
+        pcall(function() if flotar then flotar:set_enabled(not mosaico) end end)
+        hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+    end
+end)
 
 for i = 1, 5 do
     bind(mod .. " + " .. i,            function() return hl.dsp.focus({ workspace = i }) end)
@@ -310,17 +300,18 @@ end
 bind(mod .. " + mouse:272", function() return hl.dsp.window.drag() end,   { mouse = true })
 bind(mod .. " + mouse:273", function() return hl.dsp.window.resize() end, { mouse = true })
 
-bind("XF86AudioRaiseVolume", function() return hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+") end, { locked = true, repeating = true })
-bind("XF86AudioLowerVolume", function() return hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-") end,      { locked = true, repeating = true })
-bind("XF86AudioMute",        function() return hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") end,     { locked = true })
-bind("XF86MonBrightnessUp",  function() return hl.dsp.exec_cmd("brightnessctl set 5%+") end,                          { locked = true, repeating = true })
-bind("XF86MonBrightnessDown",function() return hl.dsp.exec_cmd("brightnessctl set 5%-") end,                          { locked = true, repeating = true })
+-- Teclas multimedia y brillo
+bind("XF86AudioRaiseVolume", run("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+bind("XF86AudioLowerVolume", run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+bind("XF86AudioMute",        run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+bind("XF86AudioPlay",        run("playerctl play-pause"),                           { locked = true })
+bind("XF86MonBrightnessUp",  run("brightnessctl set 5%+"),                          { locked = true, repeating = true })
+bind("XF86MonBrightnessDown",run("brightnessctl set 5%-"),                          { locked = true, repeating = true })
 
 ----------------------------------------------------------
 ---- AJUSTES DE USUARIO (opcional, no se pisan al actualizar) ----
 ----------------------------------------------------------
--- Copia /usr/share/quorzant/user.lua.example a ~/.config/quorzant/user.lua y editalo:
--- escala de pantalla, atajos propios, programas extra al iniciar, etc.
+-- Copia /usr/share/quorzant/user.lua.example a ~/.config/quorzant/user.lua y editalo.
 safe("usuario", function()
     local home = os.getenv("HOME")
     if home then

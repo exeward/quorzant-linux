@@ -1,77 +1,32 @@
-* {
-    font-family: "Space Grotesk", "Symbols Nerd Font Mono", sans-serif;
-    font-size: 12px;
-    border: none;
-    min-height: 0;
-}
+/* Quorzant Violet - Waybar (GTK CSS). El blur lo pone Hyprland (layer rule). */
+@define-color fondo rgba(23,13,42,0.70);
+@define-color capa rgba(255,255,255,0.07);
+@define-color hover rgba(255,255,255,0.14);
+@define-color borde rgba(157,107,255,0.34);
+@define-color texto #f2f3f5;
+@define-color tenue #a99bc4;
+@define-color acento #9d6bff;
+@define-color alerta #ff6b6b;
 
-window#waybar {
-    background: transparent;
-    color: #f3f4f6;
-}
+* { border: none; border-radius: 0; min-height: 0; font-family: "Plus Jakarta Sans", sans-serif; font-size: 13px; }
+window#waybar { background: transparent; color: @texto; }
+window#waybar > box { background: @fondo; border: 1px solid @borde; border-radius: 14px; padding: 0 6px; }
 
-/* Tres islas: escritorios | reloj | estado. Todas con el mismo vidrio. */
-box#workspaces,
-label#clock,
-box#stats {
-    background: rgba(19, 17, 28, 0.55);
-    border: 1px solid #27223b;
-    border-radius: 14px;
-    padding: 0 12px;
-}
+tooltip { background: rgba(23,13,42,0.96); border: 1px solid @borde; border-radius: 10px; }
+tooltip label { color: @texto; padding: 4px; }
 
-/* Escritorios como pildoras: inactivas #27223B, activa #8B5CF6 (mas ancha) */
-box#workspaces {
-    padding: 0 8px;
-}
-#workspaces button {
-    min-width: 10px;
-    min-height: 10px;
-    padding: 0;
-    margin: 9px 4px;
-    border: none;
-    border-radius: 999px;
-    background: #27223b;
-    transition: all 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-#workspaces button.active {
-    min-width: 26px;
-    background: #8b5cf6;
-}
-#workspaces button:hover {
-    background: #a855f7;
-}
+#workspaces { margin-left: 4px; }
+#workspaces button { color: @tenue; background: transparent; border-radius: 8px; padding: 0 9px; margin: 7px 2px; transition: all 200ms ease; }
+#workspaces button:hover { background: @hover; color: @texto; }
+#workspaces button.active { background: @acento; color: #ffffff; padding: 0 18px; font-weight: 700; }
+#workspaces button.urgent { background: @alerta; color: #0e0f12; }
+#window { color: @tenue; margin-left: 10px; }
 
-label#clock {
-    font-weight: bold;
-    letter-spacing: 0.3px;
-}
+#clock { font-weight: 700; background: #000000; border-radius: 12px; padding: 0 18px; margin: 5px 3px; }
 
-/* Modulos del grupo de estado: sin caja propia, separados por espacio */
-#cpu,
-#memory,
-#pulseaudio,
-#network,
-#tray {
-    background: transparent;
-    padding: 0 7px;
-    margin: 0;
-    color: #e5e7eb;
-}
-
-#pulseaudio.muted {
-    color: #9ca3af;
-}
-
-/* Un solo borde: las cajas contenedoras de cada modulo no llevan borde ni fondo propios */
-box#clock, .modules-center, .modules-left, .modules-right {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-}
-label#clock:hover, box#workspaces:hover, box#stats:hover { border-color: #8b5cf6; }
-
-/* Metricas tecnicas en JetBrains Mono */
-#cpu, #memory, #network, #pulseaudio {
-    font-family: "JetBrains Mono", "Symbols Nerd Font Mono", monospace;
-}
+#tray, #cpu, #memory, #pulseaudio, #network, #battery, #custom-noti, #custom-power {
+  background: @capa; border-radius: 9px; padding: 0 10px; margin: 6px 2px; transition: background 200ms ease; }
+#cpu, #memory, #pulseaudio, #network, #battery { font-family: "JetBrains Mono", monospace; font-size: 11px; }
+#cpu:hover, #memory:hover, #pulseaudio:hover, #network:hover, #custom-noti:hover { background: @hover; }
+#battery.warning { color: #ffc857; }
+#battery.critical, #network.disconnected, #custom-power:hover { color: @alerta; }

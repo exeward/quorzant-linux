@@ -16,7 +16,7 @@
 configuration {
     modi: "drun,Configuración:/usr/libexec/quorzant-rofi-config,Energía:/usr/libexec/quorzant-rofi-power";
     show-icons: true;
-    icon-theme: "Tela-circle-purple-dark";
+    icon-theme: "Quorzant";
     drun-display-format: "{name}";
     display-drun: "Aplicaciones";
     sidebar-mode: true;

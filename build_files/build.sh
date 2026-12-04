@@ -81,15 +81,19 @@ mkdir -p /usr/share/fonts/nerd-symbols
 tar -xJf /tmp/nf-symbols.tar.xz -C /usr/share/fonts/nerd-symbols
 fc-cache -f
 
-### Tipografia de firma: Space Grotesk (OFL-1.1, release oficial fijada y SHA256 verificado) + JetBrains Mono (RPM)
+### Tipografia del diseno: Plus Jakarta Sans (interfaz) + JetBrains Mono (RPM, datos y terminal) + Lucide (iconos de interfaz)
+# Plus Jakarta Sans: OFL-1.1. Lucide: ISC. Releases oficiales con version fija y SHA256 verificado.
 dnf5 install -y unzip
-SG_SHA256="53b415577d4139248555300710bea0d268c7a5be67b93de53b716a9736cabffd"
-curl -fsSL -o /tmp/spacegrotesk.zip "https://github.com/floriankarsten/space-grotesk/releases/download/2.0.0/SpaceGrotesk-2.0.0.zip"
-echo "${SG_SHA256}  /tmp/spacegrotesk.zip" | sha256sum -c -
-mkdir -p /usr/share/fonts/space-grotesk /tmp/sg
-unzip -q -o /tmp/spacegrotesk.zip -d /tmp/sg
-cp /tmp/sg/SpaceGrotesk-2.0.0/ttf/static/*.ttf /usr/share/fonts/space-grotesk/
-cp /tmp/sg/SpaceGrotesk-2.0.0/OFL.txt /usr/share/fonts/space-grotesk/OFL.txt
+curl -fsSL -o /tmp/pjs.zip "https://github.com/tokotype/PlusJakartaSans/releases/download/2.7.1/PlusJakartaSans-2.7.1.zip"
+echo "4bfc5cdf97d750423bb3d1d40ed8e529bc92288924d9c65e18ff486acefac66c  /tmp/pjs.zip" | sha256sum -c -
+curl -fsSL -o /tmp/lucide-font.zip "https://github.com/lucide-icons/lucide/releases/download/1.87.0/lucide-font-1.87.0.zip"
+echo "ef149168fd0b12c3cc7e0478985fac6ca70ad6f5023b947564f63be228cf84b4  /tmp/lucide-font.zip" | sha256sum -c -
+mkdir -p /usr/share/fonts/plus-jakarta-sans /usr/share/fonts/lucide /tmp/pjs /tmp/lucide
+unzip -q -o /tmp/pjs.zip -d /tmp/pjs
+cp /tmp/pjs/PlusJakartaSans-2.7.1/ttf/*.ttf /usr/share/fonts/plus-jakarta-sans/
+cp /tmp/pjs/PlusJakartaSans-2.7.1/OFL.txt /usr/share/fonts/plus-jakarta-sans/OFL.txt
+unzip -q -o /tmp/lucide-font.zip 'lucide-font/lucide.ttf' -d /tmp/lucide
+cp /tmp/lucide/lucide-font/lucide.ttf /usr/share/fonts/lucide/lucide.ttf
 fc-cache -f
 
 ### Idioma, teclado y zona horaria por defecto (Argentina / Latinoamerica)
@@ -140,16 +144,6 @@ unzip -q -o /tmp/catppuccin-gtk.zip -d /usr/share/themes
 fetch "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" \
     7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8 /tmp/bibata.tar.xz
 tar -xJf /tmp/bibata.tar.xz -C /usr/share/icons
-# Iconos: Tela-circle (GPL-3.0), variante violeta; Papirus queda solo como respaldo de iconos que falten
-fetch "https://github.com/vinceliuice/Tela-circle-icon-theme/archive/c0adf1ab92f564e3b83540441921f26d121b09c3.tar.gz" \
-    3e8afa01b7da9ea9c7afbc315bddd100e738640b1f0ed1c3571dbee5fb7ad289 /tmp/tela.tar.gz
-mkdir -p /tmp/tela && tar -xzf /tmp/tela.tar.gz -C /tmp/tela --strip-components=1
-(cd /tmp/tela && ./install.sh -d /usr/share/icons purple) || echo "AVISO: no se pudo instalar Tela-circle"
-for t in Tela-circle-purple Tela-circle-purple-dark; do
-    [ -f "/usr/share/icons/$t/index.theme" ] && sed -i 's/^Inherits=\(.*\)/Inherits=\1,Papirus-Dark/' "/usr/share/icons/$t/index.theme"
-    gtk-update-icon-cache -f "/usr/share/icons/$t" 2>/dev/null || true
-done
-KV=71105d224fef95dd023691303477ce3eea487457
 mkdir -p /usr/share/Kvantum/catppuccin-mocha-mauve
 fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig" \
     6a7887331cd38c852c60dc0f62341456ccc45a1670d4c0c22b405790fbdebc5f /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig
@@ -170,7 +164,7 @@ ln -sfn /usr/share/quorzant/gtk/gtk3.css /etc/skel/.config/gtk-3.0/gtk.css
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
 for v in 3.0 4.0; do
-    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Tela-circle-purple-dark\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Space Grotesk 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24
+    printf '[Settings]\ngtk-theme-name=catppuccin-mocha-mauve-standard+default\ngtk-icon-theme-name=Quorzant\ngtk-cursor-theme-name=Bibata-Modern-Classic\ngtk-font-name=Plus Jakarta Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24
 gtk-decoration-layout=:minimize,maximize,close\n' > "/etc/gtk-$v/settings.ini"
 done
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
@@ -180,17 +174,17 @@ cat > /etc/dconf/db/local.d/00-quorzant <<'EOF'
 color-scheme='prefer-dark'
 gtk-theme='catppuccin-mocha-mauve-standard+default'
 cursor-theme='Bibata-Modern-Classic'
-icon-theme='Tela-circle-purple-dark'
-font-name='Space Grotesk 10'
+icon-theme='Quorzant'
+font-name='Plus Jakarta Sans 10'
 monospace-font-name='JetBrains Mono 10'
 EOF
 dconf update || true
 # Apps Qt: esquema de colores Breeze oscuro + iconos Papirus
 [ -f /usr/share/color-schemes/BreezeDark.colors ] && cat /usr/share/color-schemes/BreezeDark.colors >> /etc/xdg/kdeglobals || true
 kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key ColorScheme BreezeDark
-kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Tela-circle-purple-dark
-for k in font menuFont toolBarFont; do kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key $k "Space Grotesk,10,-1,5,50,0,0,0,0,0"; done
-kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key smallestReadableFont "Space Grotesk,8,-1,5,50,0,0,0,0,0"
+kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Quorzant
+for k in font menuFont toolBarFont; do kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key $k "Plus Jakarta Sans,10,-1,5,50,0,0,0,0,0"; done
+kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key smallestReadableFont "Plus Jakarta Sans,8,-1,5,50,0,0,0,0,0"
 kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key fixed "JetBrains Mono,10,-1,5,50,0,0,0,0,0"
 
 # Konsole (respaldo de la terminal): sin barra de menu ni de herramientas, solo la terminal limpia

@@ -35,9 +35,9 @@ Todo se instala sin modificar: lanzamientos oficiales con version fija y SHA256 
 | Catppuccin GTK (Mocha Mauve) v1.0.3 | github.com/catppuccin/gtk | MIT | Tema GTK |
 | Catppuccin Kvantum (Mocha Mauve), commit 71105d2 | github.com/catppuccin/Kvantum | MIT | Tema Qt |
 | Bibata Modern Classic v2.0.7 | github.com/ful1e5/Bibata_Cursor | GPL-3.0 | Cursor |
-| Tela-circle (variante violeta), commit c0adf1a | github.com/vinceliuice/Tela-circle-icon-theme | GPL-3.0 | Iconos del sistema y del dock |
-| Space Grotesk 2.0.0 | github.com/floriankarsten/space-grotesk | OFL-1.1 | Tipografía de la interfaz |
+| Lucide Font 1.87.0 | github.com/lucide-icons/lucide | ISC | Iconos de la barra superior |
+| Plus Jakarta Sans 2.7.1 | github.com/tokotype/PlusJakartaSans | OFL-1.1 | Tipografía de la interfaz |
 | SwayNotificationCenter | Fedora | GPL-3.0 | Notificaciones y panel de controles |
 | Kvantum, libadwaita, GTK4, Python GObject | Fedora | GPL/LGPL | Temas y app `quorzant-control` |
 
-Los CSS de swaync (`usr/share/quorzant/swaync`) y el dock con zoom y el fondo `quorzant-aurora.png` son propios de Quorzant.
+Los CSS de swaync (`usr/share/quorzant/swaync`) y el dock, el tema de iconos Quorzant, el logo y el fondo `quorzant-violet.jpg` son propios de Quorzant.
