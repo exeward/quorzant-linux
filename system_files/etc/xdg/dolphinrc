@@ -1,11 +1,11 @@
 [General]
 RememberOpenedTabs=false
 ShowFullPath=false
-ShowStatusBar=Disabled
+ShowStatusBar=FullWidth
 
 [MainWindow]
 MenuBar=Disabled
-StatusBar=Disabled
+StatusBar=Enabled
 ToolBarsMovable=Disabled
 
 [PreviewSettings]
