@@ -28,7 +28,7 @@
     "format-ethernet": "<span font_family='lucide'></span> RED",
     "format-disconnected": "<span font_family='lucide'></span> sin red",
     "tooltip-format": "{ifname} {ipaddr}",
-    "on-click": "nm-connection-editor"
+    "on-click": "/usr/libexec/quorzant-controlcenter"
   },
   "battery": {
     "format": "<span font_family='lucide'></span> {capacity}%",

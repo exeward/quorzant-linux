@@ -6,4 +6,5 @@ ShellRoot {
     Profile { id: prof }
     Dock { onStartMenuRequested: menu.toggle() }
     StartMenu { id: menu; profile: prof }
+    ControlCenter { }
 }

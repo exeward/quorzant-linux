@@ -189,7 +189,7 @@ end)
 ---- CAPAS: vidrio (blur) ----
 ---------------------------------
 safe("capas", function()
-    for _, ns in ipairs({ "waybar", "qz-dock", "qz-startmenu", "qz-snap", "rofi",
+    for _, ns in ipairs({ "waybar", "qz-dock", "qz-startmenu", "qz-control", "qz-snap", "rofi",
                           "swaync-control-center", "swaync-notification-window" }) do
         hl.layer_rule({ name = "qz-glass-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.3 })
     end

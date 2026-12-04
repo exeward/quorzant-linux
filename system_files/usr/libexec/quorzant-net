@@ -1,0 +1,48 @@
+#!/bin/sh
+# Quorzant: ayudante de red y Bluetooth para el centro de control. Sin datos de ejemplo: todo sale del sistema.
+#   wifi-state | wifi-toggle | wifi-list | wifi-connect SSID (clave por stdin si hace falta) | wifi-disconnect
+#   bt-state | bt-toggle | bt-list | bt-connect MAC | bt-disconnect MAC | bt-scan
+case "$1" in
+    wifi-state)
+        nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { echo unavailable; exit 0; }
+        nmcli radio wifi 2>/dev/null || echo unavailable ;;
+    wifi-toggle)
+        if [ "$(nmcli radio wifi 2>/dev/null)" = "enabled" ]; then nmcli radio wifi off; else nmcli radio wifi on; fi ;;
+    wifi-list)
+        # salida: en_uso|ssid|senal|seguridad (el SSID puede llevar ':')
+        saved="|$(nmcli -t -f NAME connection show 2>/dev/null | tr '
+' '|')"
+        nmcli -t --escape no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list 2>/dev/null | awk -F: -v saved="$saved" '
+            NF >= 4 && $0 !~ /^[^:]*::/ {
+                ssid = $2; for (i = 3; i <= NF - 2; i++) ssid = ssid ":" $i
+                use = ($1 == "*") ? 1 : 0
+                sec = $NF; if (sec == "") sec = "--"
+                if (!(ssid in seen) || use) { seen[ssid] = 1; print use "|" ssid "|" $(NF-1) "|" sec "|" (index(saved, "|" ssid "|") > 0 ? 1 : 0) }
+            }' | sort -t'|' -k1,1nr -k3,3nr ;;
+    wifi-connect)
+        ssid="$2"
+        if nmcli -t -f NAME connection show 2>/dev/null | grep -qxF "$ssid"; then
+            exec nmcli connection up id "$ssid"
+        fi
+        exec nmcli --ask dev wifi connect "$ssid" ;;
+    wifi-disconnect)
+        dev=$(nmcli -t -f DEVICE,TYPE device status | awk -F: '$2=="wifi"{print $1; exit}')
+        [ -n "$dev" ] && exec nmcli device disconnect "$dev" ;;
+    bt-state)
+        command -v bluetoothctl >/dev/null 2>&1 || { echo unavailable; exit 0; }
+        out=$(bluetoothctl show 2>/dev/null) || { echo unavailable; exit 0; }
+        [ -z "$out" ] && { echo unavailable; exit 0; }
+        echo "$out" | grep -q "Powered: yes" && echo enabled || echo disabled ;;
+    bt-toggle)
+        if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then bluetoothctl power off; else bluetoothctl power on; fi ;;
+    bt-list)
+        # salida: conectado|mac|nombre
+        bluetoothctl devices Connected 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "1|" mac "|" $0}'
+        bluetoothctl devices Paired 2>/dev/null | awk '{mac=$2; $1=$2=""; sub(/^ +/,""); print "0|" mac "|" $0}' | while IFS='|' read -r c m n; do
+            bluetoothctl devices Connected 2>/dev/null | grep -q "$m" || echo "0|$m|$n"
+        done ;;
+    bt-connect)    exec bluetoothctl connect "$2" ;;
+    bt-disconnect) exec bluetoothctl disconnect "$2" ;;
+    bt-scan)       exec bluetoothctl --timeout 8 scan on ;;
+    *) echo "uso: quorzant-net {wifi-*|bt-*}" >&2; exit 2 ;;
+esac
