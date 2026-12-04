@@ -13,13 +13,13 @@
     "rewrite": { "^$": "Escritorio", "(.*) — Mozilla Firefox": "Firefox" }
   },
   "clock": {
-    "format": "{:%H:%M  %a %d}", "locale": "es_AR.UTF-8",
+    "format": "{:%H:%M  %a %-d}", "locale": "es_AR.UTF-8",
     "tooltip-format": "<tt>{calendar}</tt>"
   },
-  "cpu":    { "format": "<span font_family='lucide'></span> {usage}%", "interval": 3, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
-  "memory": { "format": "<span font_family='lucide'></span> {percentage}%", "interval": 5, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
+  "cpu":    { "format": "<span font_family='lucide'></span> CPU {usage}%", "interval": 3, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
+  "memory": { "format": "<span font_family='lucide'></span> RAM {percentage}%", "interval": 5, "on-click": "/usr/libexec/quorzant-terminal -e btop" },
   "pulseaudio": {
-    "format": "<span font_family='lucide'></span> {volume}%",
+    "format": "<span font_family='lucide'></span> VOL {volume}%",
     "format-muted": "<span font_family='lucide'></span> mute",
     "on-click": "pavucontrol"
   },
