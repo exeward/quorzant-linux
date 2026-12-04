@@ -1,0 +1,8 @@
+-- Ajustes personales de Quorzant. Copiar a ~/.config/quorzant/user.lua
+-- (Se carga al final de la configuracion del sistema y no se pierde al actualizar.)
+
+-- Pantalla 4K / HiDPI: descomenta para escalar la interfaz
+-- hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.5 })
+
+-- Programa propio al iniciar sesion
+-- hl.on("hyprland.start", function() hl.exec_cmd("discord") end)

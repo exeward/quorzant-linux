@@ -1,0 +1,22 @@
+Super + Enter        Terminal
+Super + D            Lanzador de aplicaciones
+Super + E            Archivos
+Super + I            Ajustes del sistema
+Super + Q            Cerrar ventana
+Alt + F4             Cerrar ventana
+Super + F            Pantalla completa
+Super + V            Ventana flotante
+Super + J            Cambiar division del mosaico
+Super + Flechas      Mover el foco entre ventanas
+Super + 1..5         Ir al escritorio 1..5
+Super + Shift + 1..5 Mandar ventana al escritorio 1..5
+Super + Z            Mostrar ventanas minimizadas
+Super + L            Bloquear pantalla
+Super + X            Apagar / reiniciar / salir
+Super + C            Historial del portapapeles
+Super + Shift + S    Captura de pantalla al portapapeles
+Super + Shift + A    Captura con editor
+Ctrl + Shift + Esc   Monitor del sistema
+Super + F1           Esta lista
+Super + clic izq.    Mover ventana (arrastrar)
+Super + clic der.    Cambiar tamano de ventana

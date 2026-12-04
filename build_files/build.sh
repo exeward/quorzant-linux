@@ -112,6 +112,26 @@ for m in x-scheme-handler/http x-scheme-handler/https text/html; do
     kwriteconfig6 --file /etc/xdg/mimeapps.list --group 'Default Applications' --key "$m" firefox.desktop
 done
 
+### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
+mkdir -p /etc/gtk-3.0 /etc/gtk-4.0
+for v in 3.0 4.0; do
+    printf '[Settings]\ngtk-theme-name=adw-gtk3-dark\ngtk-icon-theme-name=Papirus-Dark\ngtk-font-name=Noto Sans 10\ngtk-application-prefer-dark-theme=1\ngtk-cursor-theme-size=24\n' > "/etc/gtk-$v/settings.ini"
+done
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-quorzant <<'EOF'
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='adw-gtk3-dark'
+icon-theme='Papirus-Dark'
+font-name='Noto Sans 10'
+EOF
+dconf update || true
+# Apps Qt: esquema de colores Breeze oscuro + iconos Papirus
+[ -f /usr/share/color-schemes/BreezeDark.colors ] && cat /usr/share/color-schemes/BreezeDark.colors >> /etc/xdg/kdeglobals || true
+kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key ColorScheme BreezeDark
+kwriteconfig6 --file /etc/xdg/kdeglobals --group Icons --key Theme Papirus-Dark
+
 ### Privacidad: sin conteo de usuarios (countme) ni telemetria propia
 systemctl mask rpm-ostree-countme.timer
 sed -i 's/^countme=.*/countme=0/' /etc/yum.repos.d/*.repo 2>/dev/null || true

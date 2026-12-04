@@ -23,7 +23,9 @@ local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
 ---- MONITORES ----
 ------------------
 safe("monitor", function()
-    hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+    -- Escala 1 por defecto: "auto" elegia 2x en pantallas virtuales y dejaba todo gigante.
+    -- En pantallas 4K / HiDPI se cambia en ~/.config/quorzant/user.lua (ver mas abajo).
+    hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 end)
 
 ---------------------
@@ -32,6 +34,10 @@ end)
 safe("env", function()
     hl.env("XCURSOR_SIZE", "24")
     hl.env("HYPRCURSOR_SIZE", "24")
+    -- Apps Qt (Dolphin, Ajustes) con el tema oscuro de KDE; GTK lo toma de /etc/gtk-*/settings.ini
+    hl.env("QT_QPA_PLATFORMTHEME", "kde")
+    hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
+    hl.env("XDG_SESSION_TYPE", "wayland")
 end)
 
 ------------------------------------------
@@ -174,7 +180,8 @@ end)
 ---------------------------------
 safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
-    hl.layer_rule({ name = "qz-wofi-glass",   match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-wofi-glass",  match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
 end)
 
 safe("reglas", function()
@@ -192,7 +199,8 @@ safe("arranque", function()
     hl.on("hyprland.start", function()
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/dock.jsonc -s " .. quorzant .. "/waybar/dock.css")
+        -- Dock con zoom estilo Apple (Quickshell)
+        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/dock/shell.qml'")
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/island/shell.qml'")
         -- Menu de clic derecho del escritorio (Quickshell, capa de fondo)
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/desktopmenu/shell.qml'")
@@ -242,6 +250,7 @@ bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -
 bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css | cliphist decode | wl-copy'") end)
 bind(mod .. " + X",             function() return hl.dsp.exec_cmd("wlogout -b 4") end)
 bind(mod .. " + I",             function() return hl.dsp.exec_cmd("systemsettings") end)
+bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'wofi --dmenu -i -p Atajos -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css < " .. quorzant .. "/atajos.txt'") end)
 
 bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)
 bind(mod .. " + right", function() return hl.dsp.focus({ direction = "right" }) end)
@@ -261,3 +270,17 @@ bind("XF86AudioLowerVolume", function() return hl.dsp.exec_cmd("wpctl set-volume
 bind("XF86AudioMute",        function() return hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") end,     { locked = true })
 bind("XF86MonBrightnessUp",  function() return hl.dsp.exec_cmd("brightnessctl set 5%+") end,                          { locked = true, repeating = true })
 bind("XF86MonBrightnessDown",function() return hl.dsp.exec_cmd("brightnessctl set 5%-") end,                          { locked = true, repeating = true })
+
+----------------------------------------------------------
+---- AJUSTES DE USUARIO (opcional, no se pisan al actualizar) ----
+----------------------------------------------------------
+-- Copia /usr/share/quorzant/user.lua.example a ~/.config/quorzant/user.lua y editalo:
+-- escala de pantalla, atajos propios, programas extra al iniciar, etc.
+safe("usuario", function()
+    local home = os.getenv("HOME")
+    if home then
+        local f = home .. "/.config/quorzant/user.lua"
+        local fh = io.open(f, "r")
+        if fh then fh:close(); dofile(f) end
+    end
+end)
