@@ -117,7 +117,6 @@ Scope {
             border.width: 1
             border.color: "#579d6bff"
             opacity: root.opened ? 1 : 0
-            y: root.opened ? 54 : 44
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             MouseArea { anchors.fill: parent }

@@ -120,10 +120,7 @@ Scope {
             border.width: 1
             border.color: "#579d6bff"
             opacity: root.opened ? 1 : 0
-            scale: root.opened ? 1 : 0.97
-            transformOrigin: Item.Bottom
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on scale   { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             MouseArea { anchors.fill: parent }
 
