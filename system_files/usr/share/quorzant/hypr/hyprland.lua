@@ -179,6 +179,10 @@ end)
 
 safe("reglas", function()
     hl.window_rule({ name = "qz-suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+    -- Widgets: ventanas flotantes en posiciones fijas, sin robar el foco ni tapar el trabajo
+    hl.window_rule({ name = "qz-w-fetch",  match = { class = "^qz-fetch$" },  float = true, no_initial_focus = true, size = "440 300", move = "24 64" })
+    hl.window_rule({ name = "qz-w-cava",   match = { class = "^qz-cava$" },   float = true, no_initial_focus = true, size = "440 170", move = "24 384" })
+    hl.window_rule({ name = "qz-w-matrix", match = { class = "^qz-matrix$" }, float = true, no_initial_focus = true, size = "360 300", move = "(monitor_w-384) 64" })
 end)
 
 ---------------------------------------
