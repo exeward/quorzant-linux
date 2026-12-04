@@ -16,6 +16,23 @@ Item {
     property real activity: -1           // 0..1; -1 oculta la burbuja
     property string activityText: ""
     property int page: 0
+    // datos y acciones que entrega el envoltorio (Island.qml)
+    property int vol: 0
+    property int bri: 0
+    property bool wifiOn: false
+    property bool btOn: false
+    property bool dnd: false
+    property int cpu: 0
+    property int mem: 0
+    property bool mic: false
+    property bool cam: false
+    property bool shield: false
+    property int timerLeft: -1
+    property int timerSel: 5
+    property var notes: []
+    signal setVol(int v); signal setBri(int v)
+    signal toggleWifi(); signal toggleBt(); signal toggleDnd()
+    signal startTimer(int minutes); signal stopTimer(); signal clearNotes()
     property date now: new Date()
     property string iconDir: "../iconos/"
     property alias island: isl
@@ -131,9 +148,134 @@ Item {
                     Btn { icon: "skip-forward"; anchors.verticalCenter: parent.verticalCenter; onClicked: root.next() }
                 }
             }
-            Text {
-                visible: root.page !== 0; anchors.centerIn: parent
-                text: ["", "Controles", "Temporizador", "Sistema", "Avisos"][root.page]; color: "#a99bc4"; font { family: root.ui; pixelSize: 15 }
+            // ---------- paginas 1-4 (datos reales que entrega el envoltorio) ----------
+            // 1 Controles
+            Item {
+                visible: root.page === 1; anchors.fill: parent
+                Row {
+                    x: 24; y: 24; spacing: 10
+                    Repeater {
+                        model: [ { n: "Wi-Fi", i: "wifi", on: root.wifiOn, s: 0 }, { n: "Bluetooth", i: "bluetooth", on: root.btOn, s: 1 }, { n: "No molestar", i: "moon", on: root.dnd, s: 2 } ]
+                        Rectangle {
+                            id: chip
+                            required property var modelData
+                            width: 134; height: 44; radius: 14
+                            color: modelData.on ? root.accent : "#14ffffff"
+                            Behavior on color { ColorAnimation { duration: 160 } }
+                            Row { anchors.centerIn: parent; spacing: 8
+                                Image { width: 16; height: 16; sourceSize: Qt.size(32, 32); source: root.iconDir + chip.modelData.i + ".svg"; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: chip.modelData.n; color: "white"; font.family: root.ui; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter } }
+                            TapHandler { onTapped: chip.modelData.s === 0 ? root.toggleWifi() : chip.modelData.s === 1 ? root.toggleBt() : root.toggleDnd() }
+                        }
+                    }
+                }
+                Repeater {
+                    model: [ { g: "", k: 0, y: 100 }, { g: "", k: 1, y: 148 } ]
+                    Item {
+                        id: sl
+                        required property var modelData
+                        x: 24; y: modelData.y; width: 422; height: 30
+                        readonly property int val: modelData.k === 0 ? root.vol : root.bri
+                        Text { text: sl.modelData.g; color: "#e8e9ec"; font.family: "lucide"; font.pixelSize: 17; anchors.verticalCenter: parent.verticalCenter }
+                        Rectangle {
+                            x: 34; width: parent.width - 96; height: 7; radius: 4; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter
+                            Rectangle { width: parent.width * sl.val / 100; height: parent.height; radius: 4; color: root.accent }
+                            MouseArea {
+                                anchors.fill: parent; anchors.topMargin: -10; anchors.bottomMargin: -10
+                                function put(mx) { const v = Math.max(0, Math.min(100, Math.round(100 * mx / width))); if (sl.modelData.k === 0) root.setVol(v); else root.setBri(Math.max(1, v)) }
+                                onPressed: mouse => put(mouse.x)
+                                onPositionChanged: mouse => put(mouse.x)
+                            }
+                        }
+                        Text { anchors.right: parent.right; text: sl.val + "%"; color: "white"; font.family: root.mono; font.pixelSize: 11; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+            }
+            // 2 Temporizador
+            Item {
+                visible: root.page === 2; anchors.fill: parent
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 22
+                    text: root.timerLeft >= 0 ? root.clock(root.timerLeft) : root.clock(root.timerSel * 60)
+                    color: root.timerLeft >= 0 ? "white" : "#a99bc4"; font { family: root.mono; pixelSize: 44; weight: Font.Bold }
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 100; spacing: 8
+                    Repeater {
+                        model: [1, 5, 10, 25]
+                        Rectangle {
+                            id: pr
+                            required property int modelData
+                            width: 62; height: 32; radius: 16
+                            color: root.timerSel === modelData && root.timerLeft < 0 ? root.accent : "#14ffffff"
+                            Text { anchors.centerIn: parent; text: pr.modelData + " min"; color: "white"; font { family: root.ui; pixelSize: 12 } }
+                            TapHandler { onTapped: if (root.timerLeft < 0) root.timerSel = pr.modelData }
+                        }
+                    }
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 154; width: 150; height: 40; radius: 20
+                    color: root.timerLeft >= 0 ? "#33ffffff" : "white"
+                    Text { anchors.centerIn: parent; text: root.timerLeft >= 0 ? "Detener" : "Iniciar"; color: root.timerLeft >= 0 ? "white" : "black"; font { family: root.ui; pixelSize: 13; weight: Font.Bold } }
+                    TapHandler { onTapped: root.timerLeft >= 0 ? root.stopTimer() : root.startTimer(root.timerSel) }
+                }
+            }
+            // 3 Sistema
+            Item {
+                visible: root.page === 3; anchors.fill: parent
+                Repeater {
+                    model: [ { n: "CPU", k: 0, y: 28 }, { n: "RAM", k: 1, y: 70 } ]
+                    Item {
+                        id: pf
+                        required property var modelData
+                        x: 24; y: modelData.y; width: 422; height: 28
+                        readonly property int val: modelData.k === 0 ? root.cpu : root.mem
+                        Text { text: pf.modelData.n; width: 44; color: "#9c8fbb"; font.family: root.mono; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                        Rectangle {
+                            x: 50; width: parent.width - 112; height: 7; radius: 4; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter
+                            Rectangle { width: parent.width * pf.val / 100; height: parent.height; radius: 4; color: pf.val > 85 ? "#ff6b6b" : root.accent; Behavior on width { NumberAnimation { duration: 400 } } }
+                        }
+                        Text { anchors.right: parent.right; text: pf.val + "%"; color: "white"; font.family: root.mono; font.pixelSize: 11; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+                Row {
+                    x: 24; y: 124; spacing: 8
+                    Repeater {
+                        model: [ { t: "Micrófono", on: root.mic }, { t: "Cámara", on: root.cam }, { t: "Escudo", on: root.shield } ]
+                        Rectangle {
+                            id: sc
+                            required property var modelData
+                            width: sct.implicitWidth + 26; height: 30; radius: 15
+                            color: modelData.on ? "#339d6bff" : "#14ffffff"
+                            Text { id: sct; anchors.centerIn: parent; text: sc.modelData.t + (sc.modelData.on ? " activo" : ""); color: sc.modelData.on ? "#c2a3ff" : "#9c8fbb"; font { family: root.ui; pixelSize: 11 } }
+                        }
+                    }
+                }
+            }
+            // 4 Avisos
+            Item {
+                visible: root.page === 4; anchors.fill: parent
+                Text { visible: root.notes.length === 0; anchors.centerIn: parent; text: "Sin avisos"; color: "#a99bc4"; font { family: root.ui; pixelSize: 14 } }
+                Column {
+                    x: 22; y: 18; width: 426; spacing: 6
+                    Repeater {
+                        model: root.notes.slice(0, 3)
+                        Rectangle {
+                            id: nt
+                            required property var modelData
+                            width: parent.width; height: 48; radius: 14; color: "#0fffffff"
+                            Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28
+                                Text { width: parent.width; elide: Text.ElideRight; text: nt.modelData.title; color: "white"; font { family: root.ui; pixelSize: 12; weight: Font.Bold } }
+                                Text { width: parent.width; elide: Text.ElideRight; text: nt.modelData.text; color: "#a99bc4"; font { family: root.ui; pixelSize: 10 } } }
+                        }
+                    }
+                }
+                Rectangle {
+                    visible: root.notes.length > 0
+                    anchors.right: parent.right; anchors.rightMargin: 22; y: 176; width: 76; height: 26; radius: 13; color: "#14ffffff"
+                    Text { anchors.centerIn: parent; text: "Borrar"; color: "#e8e9ec"; font { family: root.ui; pixelSize: 11 } }
+                    TapHandler { onTapped: root.clearNotes() }
+                }
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 11
