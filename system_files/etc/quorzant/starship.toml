@@ -1,19 +1,19 @@
 # Prompt Quorzant: monocromo, una sola linea.
 add_newline = false
-format = "[Q](bold #e2e2e8) $directory$git_branch$git_status$character"
+format = "[Q](bold #a78bfa) $directory$git_branch$git_status$character"
 
 [directory]
-style = "#b8b8c2"
+style = "#c4b5fd"
 truncation_length = 3
 
 [git_branch]
 format = "[$branch]($style) "
-style = "#8a8a94"
+style = "#7c6cb0"
 
 [git_status]
 format = "[$all_status$ahead_behind]($style) "
-style = "#8a8a94"
+style = "#7c6cb0"
 
 [character]
-success_symbol = "[>](bold #e2e2e8)"
-error_symbol = "[>](bold #8a8a94)"
+success_symbol = "[>](bold #a78bfa)"
+error_symbol = "[>](bold #7c6cb0)"

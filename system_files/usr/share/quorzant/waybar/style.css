@@ -7,15 +7,15 @@
 
 window#waybar {
     background: transparent;
-    color: #e6e6ea;
+    color: #ece8f8;
 }
 
 /* Tres islas: escritorios | reloj | estado. Todas con el mismo vidrio. */
 #workspaces,
 #clock,
 #stats {
-    background: rgba(12, 12, 15, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(14, 8, 26, 0.55);
+    border: 1px solid rgba(167, 139, 250, 0.26);
     border-radius: 14px;
     padding: 0 12px;
 }
@@ -26,7 +26,7 @@ window#waybar {
 
 /* Escritorios como puntos: el activo se ve lleno */
 #workspaces button {
-    color: #6c6c76;
+    color: #6f6590;
     padding: 0 5px;
     margin: 0;
     background: transparent;
@@ -35,12 +35,12 @@ window#waybar {
 }
 
 #workspaces button.active {
-    color: #ffffff;
+    color: #c4b5fd;
 }
 
 #workspaces button:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(167, 139, 250, 0.26);
 }
 
 #clock {
@@ -57,9 +57,9 @@ window#waybar {
     background: transparent;
     padding: 0 7px;
     margin: 0;
-    color: #d6d6dc;
+    color: #d8d0f0;
 }
 
 #pulseaudio.muted {
-    color: #8a8a94;
+    color: #9a8fc0;
 }

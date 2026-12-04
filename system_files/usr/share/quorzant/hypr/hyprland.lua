@@ -14,7 +14,7 @@ local function safe(name, fn)
     end
 end
 
-local wallpaper = "/usr/share/wallpapers/QuorzantMono/contents/images/3840x2160.jpg"
+local wallpaper = "/usr/share/wallpapers/QuorzantViolet/contents/images/3840x2160.jpg"
 local quorzant  = "/usr/share/quorzant"
 local terminal  = "kitty"
 local widget    = "foot -c " .. quorzant .. "/foot/foot.ini"
@@ -50,8 +50,8 @@ safe("config", function()
             gaps_out    = 14,
             border_size = 1,
             col = {
-                active_border   = "rgba(ffffff55)",
-                inactive_border = "rgba(ffffff1a)",
+                active_border   = "rgba(a78bfacc)",
+                inactive_border = "rgba(8b5cf622)",
             },
             resize_on_border = true,
             layout = "dwindle",
@@ -145,9 +145,9 @@ safe("hyprbars", function()
         plugin = {
             hyprbars = {
                 bar_height                = 30,
-                bar_color                 = "rgba(0c0c0f8c)",
+                bar_color                 = "rgba(0e081a8c)",
                 bar_blur                  = true,
-                col                       = { text = "rgba(e6e6eaff)" },
+                col                       = { text = "rgba(ece8f8ff)" },
                 bar_text_font             = "JetBrains Mono",
                 bar_text_size             = 11,
                 bar_text_align            = "left",
@@ -162,15 +162,15 @@ safe("hyprbars", function()
     })
 
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff2e)", fg_color = "rgb(ffffff)", size = 16, icon = "x",
+        bg_color = "rgba(ef444455)", fg_color = "rgb(ffffff)", size = 16, icon = "x",
         action = [[hyprctl dispatch 'hl.dsp.window.close()']],
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff1f)", fg_color = "rgb(ffffff)", size = 16, icon = "o",
+        bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "o",
         action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
     })
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgba(ffffff1f)", fg_color = "rgb(ffffff)", size = 16, icon = "-",
+        bg_color = "rgba(8b5cf655)", fg_color = "rgb(ffffff)", size = 16, icon = "-",
         action = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized" })']],
     })
 end)
@@ -184,12 +184,17 @@ safe("capas", function()
     hl.layer_rule({ name = "qz-wofi-glass",  match = { namespace = "^(launcher|wofi)$" }, blur = true, ignore_alpha = 0.2 })
 end)
 
+safe("reglas apps", function()
+    hl.window_rule({ name = "qz-tareas",  match = { title = "^Administrador de tareas$" }, float = true })
+end)
+safe("reglas apps2", function()
+    hl.window_rule({ name = "qz-ajustes", match = { title = "^Configuracion$" }, float = true })
+end)
+
 safe("reglas", function()
     hl.window_rule({ name = "qz-suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
     -- Widgets: ventanas flotantes en posiciones fijas, sin robar el foco ni tapar el trabajo
     hl.window_rule({ name = "qz-w-fetch",  match = { class = "^qz-fetch$" },  float = true, no_initial_focus = true, size = "440 300", move = "24 64" })
-    hl.window_rule({ name = "qz-w-cava",   match = { class = "^qz-cava$" },   float = true, no_initial_focus = true, size = "440 170", move = "24 384" })
-    hl.window_rule({ name = "qz-w-matrix", match = { class = "^qz-matrix$" }, float = true, no_initial_focus = true, size = "360 300", move = "(monitor_w-384) 64" })
 end)
 
 ---------------------------------------
@@ -212,10 +217,9 @@ safe("arranque", function()
         hl.exec_cmd("sh -c 'command -v blueman-applet >/dev/null 2>&1 && exec blueman-applet'")
         hl.exec_cmd("sh -c 'command -v udiskie >/dev/null 2>&1 && exec udiskie --tray'")
         hl.exec_cmd("sh -c 'command -v cliphist >/dev/null 2>&1 && exec wl-paste --watch cliphist store'")
-        -- "Widgets": terminales de vidrio (se acomodan solas en mosaico)
+        -- Widgets del escritorio: reloj y uso del sistema (Quickshell) + terminal con fastfetch
+        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/widgets/shell.qml'")
         hl.exec_cmd(widget .. " -a qz-fetch sh -c \"fastfetch -c " .. quorzant .. "/fastfetch/config.jsonc; exec sleep infinity\"")
-        hl.exec_cmd(widget .. " -a qz-cava cava -p " .. quorzant .. "/cava/config")
-        hl.exec_cmd(widget .. " -a qz-matrix cmatrix -b -C white")
     end)
 end)
 
@@ -242,14 +246,14 @@ bind(mod .. " + L",             function() return hl.dsp.exec_cmd("hyprlock -c "
 bind(mod .. " + Z",             function() return hl.dsp.workspace.toggle_special("minimized") end)
 bind(mod .. " + SHIFT + E",     function() return hl.dsp.exit() end)
 bind(mod .. " + M",             function() return hl.dsp.exit() end)
-bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd(terminal .. " -e btop") end)
+bind("CTRL + SHIFT + ESCAPE",   function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/taskmanager/shell.qml") end)
 bind(mod .. " + SHIFT + S",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
 bind("PRINT",                   function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | wl-copy'") end)
 -- Captura con editor, historial del portapapeles, menu de apagado
 bind(mod .. " + SHIFT + A",     function() return hl.dsp.exec_cmd("sh -c 'grim -g \"$(slurp)\" - | swappy -f -'") end)
 bind(mod .. " + C",             function() return hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css | cliphist decode | wl-copy'") end)
 bind(mod .. " + X",             function() return hl.dsp.exec_cmd("wlogout -b 4") end)
-bind(mod .. " + I",             function() return hl.dsp.exec_cmd("systemsettings") end)
+bind(mod .. " + I",             function() return hl.dsp.exec_cmd("env QT_QUICK_BACKEND=software quickshell -n -p " .. quorzant .. "/settings/shell.qml") end)
 bind(mod .. " + F1",            function() return hl.dsp.exec_cmd("sh -c 'wofi --dmenu -i -p Atajos -c " .. quorzant .. "/wofi/config -s " .. quorzant .. "/wofi/style.css < " .. quorzant .. "/atajos.txt'") end)
 
 bind(mod .. " + left",  function() return hl.dsp.focus({ direction = "left" }) end)

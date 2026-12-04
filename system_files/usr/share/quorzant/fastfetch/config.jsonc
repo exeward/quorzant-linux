@@ -3,10 +3,10 @@
     "logo": {
         "type": "file",
         "source": "/usr/share/quorzant/fastfetch/logo.txt",
-        "color": { "1": "white" },
+        "color": { "1": "38;2;167;139;250" },
         "padding": { "right": 2 }
     },
-    "display": { "separator": "  " },
+    "display": { "separator": "  ", "color": { "keys": "38;2;167;139;250", "title": "38;2;196;181;253", "output": "38;2;236;232;248" } },
     "modules": [
         "title",
         "separator",

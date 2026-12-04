@@ -13,9 +13,9 @@ ShellRoot {
         { name: "Archivos",  icon: "system-file-manager.svg",     cmd: "dolphin",                appId: "org.kde.dolphin" },
         { name: "Terminal",  icon: "kitty.svg",                   cmd: "kitty",                  appId: "kitty" },
         { name: "Firefox",   icon: "org.mozilla.firefox.svg",     cmd: "firefox",                appId: "firefox" },
-        { name: "Monitor",   icon: "utilities-system-monitor.svg", cmd: "kitty -e btop",         appId: "btop" },
+        { name: "Tareas",    icon: "utilities-system-monitor.svg", cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml", appId: "quickshell" },
         { name: "Software",  icon: "plasmadiscover.svg",          cmd: "plasma-discover",        appId: "org.kde.discover" },
-        { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "systemsettings",         appId: "systemsettings" }
+        { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml", appId: "quickshell" }
     ]
 
     function isRunning(appId) {
@@ -53,9 +53,9 @@ ShellRoot {
                 width: parent.width
                 height: 62
                 radius: 22
-                color: "#d90c0c0f"
+                color: "#d90e081a"
                 border.width: 1
-                border.color: "#2effffff"
+                border.color: "#44a78bfa"
             }
 
             property real mx: -1000
@@ -106,14 +106,14 @@ ShellRoot {
                         width: label.implicitWidth + 16
                         height: 22
                         radius: 8
-                        color: "#e60c0c0f"
+                        color: "#e60e081a"
                         border.width: 1
-                        border.color: "#2effffff"
+                        border.color: "#44a78bfa"
                         Text {
                             id: label
                             anchors.centerIn: parent
                             text: cell.modelData.name
-                            color: "#ececf0"
+                            color: "#ece8f8"
                             font.family: "JetBrains Mono"
                             font.pixelSize: 11
                         }

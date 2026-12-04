@@ -1,0 +1,8 @@
+﻿{
+    "KPlugin": {
+        "Id": "QuorzantViolet",
+        "Name": "Quorzant Violeta",
+        "Authors": [{ "Name": "Quorzant" }],
+        "License": "Todos los derechos reservados"
+    }
+}

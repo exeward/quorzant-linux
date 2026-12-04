@@ -94,9 +94,9 @@ ShellRoot {
                   : 44
             radius: Math.min(22, height / 2)
 
-            color: "#f20c0c0f"
+            color: "#f20e081a"
             border.width: 1
-            border.color: "#2effffff"
+            border.color: "#44a78bfa"
             clip: true
 
             // Resorte con ligero rebote (mismo caracter que las animaciones de las ventanas)
@@ -134,7 +134,7 @@ ShellRoot {
                     width: 140
                     height: 5
                     radius: 3
-                    color: "#33ffffff"
+                    color: "#558b5cf6"
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, root.volume))
                         height: parent.height
@@ -166,7 +166,7 @@ ShellRoot {
                 Text {
                     width: parent.width
                     text: root.trackArtist
-                    color: "#a8a8b2"
+                    color: "#b3a8d8"
                     font.family: "JetBrains Mono"
                     font.pixelSize: 10
                     elide: Text.ElideRight
@@ -194,7 +194,7 @@ ShellRoot {
                 Text {
                     width: parent.width
                     text: root.noteBody
-                    color: "#c4c4cc"
+                    color: "#cfc6ec"
                     font.family: "JetBrains Mono"
                     font.pixelSize: 11
                     wrapMode: Text.Wrap

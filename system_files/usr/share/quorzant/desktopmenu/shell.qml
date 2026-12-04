@@ -43,9 +43,9 @@ ShellRoot {
             width: 230
             height: items.implicitHeight + 16
             radius: 16
-            color: "#eb0c0c0f"
+            color: "#eb0e081a"
             border.width: 1
-            border.color: "#2effffff"
+            border.color: "#44a78bfa"
             visible: opacity > 0.01
             opacity: shown ? 1 : 0
             scale: shown ? 1 : 0.92
@@ -66,10 +66,10 @@ ShellRoot {
                         { label: "Archivos",               cmd: "dolphin" },
                         { label: "Lanzador de aplicaciones", cmd: "wofi -c /usr/share/quorzant/wofi/config -s /usr/share/quorzant/wofi/style.css" },
                         { label: "Captura de pantalla",    cmd: "sh -c 'grim -g \"$(slurp)\" - | wl-copy'" },
-                        { label: "Monitor del sistema",    cmd: "kitty -e btop" },
+                        { label: "Administrador de tareas",    cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/taskmanager/shell.qml" },
                         { label: "Bloquear pantalla",      cmd: "hyprlock -c /usr/share/quorzant/hypr/hyprlock.conf" },
                         { label: "Recargar escritorio",    cmd: "hyprctl reload" },
-                        { label: "Ajustes del sistema",    cmd: "systemsettings" },
+                        { label: "Ajustes del sistema",    cmd: "env QT_QUICK_BACKEND=software quickshell -n -p /usr/share/quorzant/settings/shell.qml" },
                         { label: "Apagar / reiniciar / salir", cmd: "wlogout -b 4" }
                     ]
 
@@ -78,14 +78,14 @@ ShellRoot {
                         width: items.width
                         height: 32
                         radius: 10
-                        color: hover.containsMouse ? "#24ffffff" : "transparent"
+                        color: hover.containsMouse ? "#338b5cf6" : "transparent"
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             text: modelData.label
-                            color: "#ececf0"
+                            color: "#ece8f8"
                             font.family: "JetBrains Mono"
                             font.pixelSize: 12
                         }

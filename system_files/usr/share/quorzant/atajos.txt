@@ -1,7 +1,7 @@
 Super + Enter        Terminal
 Super + D            Lanzador de aplicaciones
 Super + E            Archivos
-Super + I            Ajustes del sistema
+Super + I            Configuracion de Quorzant
 Super + Q            Cerrar ventana
 Alt + F4             Cerrar ventana
 Super + F            Pantalla completa
@@ -16,7 +16,7 @@ Super + X            Apagar / reiniciar / salir
 Super + C            Historial del portapapeles
 Super + Shift + S    Captura de pantalla al portapapeles
 Super + Shift + A    Captura con editor
-Ctrl + Shift + Esc   Monitor del sistema
+Ctrl + Shift + Esc   Administrador de tareas
 Super + F1           Esta lista
 Super + clic izq.    Mover ventana (arrastrar)
 Super + clic der.    Cambiar tamano de ventana

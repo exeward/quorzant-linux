@@ -55,7 +55,7 @@ dnf5 install -y papirus-icon-theme fastfetch cava kitty
 # red/bluetooth/USB en la bandeja, portapapeles, capturas con editor, visor de imagenes,
 # reproductor, comprimidos, portal GTK (dialogos de abrir/guardar), temas GTK/Qt, menu de apagado
 dnf5 install -y network-manager-applet blueman udiskie cliphist swappy wf-recorder wlogout \
-    loupe mpv file-roller xdg-desktop-portal-gtk \
+    loupe mpv file-roller xdg-desktop-portal-gtk nm-connection-editor \
     qt6ct kvantum adw-gtk3-theme flatpak cups
 # (perfiles de energia: ya lo da tuned-ppd, que trae la imagen)
 systemctl enable cups.socket || true
@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-sysstat /usr/libexec/quorzant-procs
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.

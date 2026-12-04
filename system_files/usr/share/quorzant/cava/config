@@ -15,10 +15,10 @@ channels = stereo
 [color]
 gradient = 1
 gradient_count = 4
-gradient_color_1 = '#8a8a94'
-gradient_color_2 = '#b8b8c2'
-gradient_color_3 = '#dcdce2'
-gradient_color_4 = '#ffffff'
+gradient_color_1 = '#6d28d9'
+gradient_color_2 = '#8b5cf6'
+gradient_color_3 = '#a78bfa'
+gradient_color_4 = '#c4b5fd'
 
 [smoothing]
 noise_reduction = 77
