@@ -93,6 +93,7 @@ Scope {
     }
     onTabChanged: refresh()
     onOpenedChanged: if (opened) refresh()
+    Timer { interval: 8000; running: !root.opened; repeat: true; triggeredOnStart: true; onTriggered: perfProc.running = true }
     Timer { interval: 2500; running: root.opened && (root.tab === 3); repeat: true; onTriggered: perfProc.running = true }
     Timer { interval: 1000; running: root.opened && root.tab === 0 && root.player !== null; repeat: true; onTriggered: root.player.positionChanged() }
 
@@ -104,13 +105,36 @@ Scope {
         id: win
         anchors { top: true }
         margins.top: 9
-        implicitWidth: 500
+        implicitWidth: 760
         implicitHeight: 290
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qz-island"
-        mask: Region { item: pill }
+        mask: Region { item: pill; Region { item: bubble } }
+
+
+        // Burbuja de actividad: aparece cuando algo usa el microfono o la camara (datos reales de quorzant-stat)
+        Rectangle {
+            id: bubble
+            readonly property string what: root.perf.cam === 1 ? "Cámara" : root.perf.mic === 1 ? "Micrófono" : ""
+            visible: what !== "" && !root.opened
+            x: pill.x + pill.width + 8
+            y: 0
+            width: bl.implicitWidth + 50; height: 34; radius: 17
+            color: "#000000"
+            Rectangle {
+                x: 9; anchors.verticalCenter: parent.verticalCenter
+                width: 20; height: 20; radius: 10; color: "transparent"
+                border.width: 3; border.color: "#9d6bff"
+            }
+            Text {
+                id: bl
+                x: 38; anchors.verticalCenter: parent.verticalCenter
+                text: bubble.what; color: "#ffffff"
+                font.family: "Plus Jakarta Sans"; font.pixelSize: 12
+            }
+        }
 
         Rectangle {
             id: pill
@@ -139,15 +163,21 @@ Scope {
 
                 Rectangle {
                     x: 8; anchors.verticalCenter: parent.verticalCenter
-                    width: 22; height: 22; radius: 11
-                    color: "#9d6bff"
+                    width: 24; height: 24; radius: 12
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#9d6bff" }
+                        GradientStop { position: 1; color: "#ff7ab8" }
+                    }
+                    clip: true
                     Image {
                         anchors.fill: parent
                         visible: root.player !== null && root.player.trackArtUrl !== ""
                         source: root.player ? root.player.trackArtUrl : ""
                         fillMode: Image.PreserveAspectCrop
                     }
-                    Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: "#000000" }
+                    Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: "#000000"; border.width: 1; border.color: "#66ffffff" }
+                    Rectangle { anchors.centerIn: parent; width: 3; height: 3; radius: 1.5; color: "#ffffff" }
                 }
                 Row {
                     anchors.centerIn: parent
@@ -160,12 +190,12 @@ Scope {
                     }
                     Text {
                         id: dt
-                        text: Qt.formatDateTime(root.now, "ddd d")
+                        text: Qt.formatDateTime(root.now, "ddd d").toLowerCase()
                         color: "#a99bc4"
                         font.family: "Plus Jakarta Sans"; font.pixelSize: 11
                     }
                 }
-                Eq { x: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; running: root.playing; visible: root.playing }
+                Eq { x: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; running: root.playing; opacity: root.playing ? 1 : 0.55 }
             }
 
             // ---------------- aviso ----------------
