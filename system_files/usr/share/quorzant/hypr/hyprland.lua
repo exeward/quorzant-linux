@@ -228,8 +228,7 @@ safe("arranque", function()
         hl.exec_cmd("/usr/libexec/quorzant-apply-theme")
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Centro de notificaciones (swaync) y UN solo proceso de Quickshell (dock y menu de inicio)
-        hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
+        -- UN solo proceso de Quickshell: dock, menu de inicio, centro de control, isla (avisos incluidos)
         hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/shell/shell.qml'")
         -- Bloqueo por inactividad y agente de permisos
         hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle -c " .. quorzant .. "/hypr/hypridle.conf'")
@@ -266,7 +265,7 @@ bind("SUPER_L",                 run("/usr/libexec/quorzant-startmenu"), { releas
 bind(mod .. " + D",             run("/usr/libexec/quorzant-startmenu"))
 -- Sistema
 bind(mod .. " + L",             run("/usr/libexec/quorzant-lock"))
-bind(mod .. " + N",             run("swaync-client -t -sw"))
+bind(mod .. " + N",             run("/usr/libexec/quorzant-island notes"))
 bind(mod .. " + X",             run("rofi -show Energia -modi \"Energia:/usr/libexec/quorzant-rofi-power\" -theme " .. quorzant .. "/rofi/list.rasi"))
 bind(mod .. " + V",             run("sh -c 'cliphist list | rofi -dmenu -i -p Portapapeles -theme " .. quorzant .. "/rofi/list.rasi | cliphist decode | wl-copy'"))
 bind(mod .. " + SHIFT + S",     run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))

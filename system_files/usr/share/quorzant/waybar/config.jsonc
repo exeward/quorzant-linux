@@ -3,7 +3,7 @@
   "name": "top", "layer": "top", "position": "top", "height": 38,
   "margin-top": 8, "margin-left": 12, "margin-right": 12,
   "modules-left": ["hyprland/workspaces", "hyprland/window"],
-  "modules-center": ["clock"],
+  "modules-center": [],
   "modules-right": ["tray", "cpu", "memory", "pulseaudio", "network", "battery", "custom/noti", "custom/power"],
 
   "hyprland/workspaces": { "format": "{id}", "on-click": "activate", "persistent-workspaces": { "*": 4 } },
@@ -36,6 +36,6 @@
     "states": { "warning": 25, "critical": 10 }
   },
   "tray": { "spacing": 8, "icon-size": 16 },
-  "custom/noti":  { "format": "<span font_family='lucide'></span>", "tooltip-format": "Notificaciones", "on-click": "swaync-client -t -sw" },
+  "custom/noti":  { "format": "<span font_family='lucide'></span>", "tooltip-format": "Notificaciones", "on-click": "/usr/libexec/quorzant-island notes" },
   "custom/power": { "format": "<span font_family='lucide'></span>", "tooltip-format": "Energia", "on-click": "rofi -show Energia -modi 'Energia:/usr/libexec/quorzant-rofi-power' -theme /usr/share/quorzant/rofi/list.rasi" }
 }

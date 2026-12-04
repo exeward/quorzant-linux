@@ -9,4 +9,5 @@ ShellRoot {
     ControlCenter { }
     Osd { }
     Switcher { }
+    Island { }
 }
