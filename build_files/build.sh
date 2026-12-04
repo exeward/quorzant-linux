@@ -129,7 +129,7 @@ for m in x-scheme-handler/http x-scheme-handler/https text/html; do
 done
 
 ### Centro de notificaciones, dock y herramientas del panel de control (repos oficiales de Fedora)
-dnf5 install -y SwayNotificationCenter kvantum python3-gobject libadwaita gtk4 unzip
+dnf5 install -y kvantum python3-gobject libadwaita gtk4 unzip
 
 
 ### Tema unificado "Quorzant Violeta": Catppuccin Mocha Mauve (GTK + Kvantum), Papirus violeta, cursor Bibata

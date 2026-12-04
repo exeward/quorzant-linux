@@ -37,7 +37,6 @@ Todo se instala sin modificar: lanzamientos oficiales con version fija y SHA256 
 | Bibata Modern Classic v2.0.7 | github.com/ful1e5/Bibata_Cursor | GPL-3.0 | Cursor |
 | Lucide Font 1.87.0 | github.com/lucide-icons/lucide | ISC | Iconos de la barra superior |
 | Plus Jakarta Sans 2.7.1 | github.com/tokotype/PlusJakartaSans | OFL-1.1 | Tipografía de la interfaz |
-| SwayNotificationCenter | Fedora | GPL-3.0 | Notificaciones y panel de controles |
 | Kvantum, libadwaita, GTK4, Python GObject | Fedora | GPL/LGPL | Temas y app `quorzant-control` |
 
-Los CSS de swaync (`usr/share/quorzant/swaync`) y el dock, el tema de iconos Quorzant, el logo y el fondo `quorzant-violet.jpg` son propios de Quorzant.
+El dock, el tema de iconos Quorzant, el logo y el fondo `quorzant-violet.jpg` son propios de Quorzant.
