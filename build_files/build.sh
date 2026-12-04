@@ -55,9 +55,10 @@ dnf5 install -y papirus-icon-theme fastfetch cava kitty
 # red/bluetooth/USB en la bandeja, portapapeles, capturas con editor, visor de imagenes,
 # reproductor, comprimidos, portal GTK (dialogos de abrir/guardar), temas GTK/Qt, menu de apagado
 dnf5 install -y network-manager-applet blueman udiskie cliphist swappy wf-recorder wlogout \
-    loupe mpv file-roller xdg-desktop-portal-gtk power-profiles-daemon \
+    loupe mpv file-roller xdg-desktop-portal-gtk \
     qt6ct kvantum adw-gtk3-theme flatpak cups
-systemctl enable power-profiles-daemon.service cups.socket || true
+# (perfiles de energia: ya lo da tuned-ppd, que trae la imagen)
+systemctl enable cups.socket || true
 
 ### Fuera lo que sobra (todo con || true: si un paquete no esta, no rompe el build)
 dnf5 remove -y abrt abrt-desktop abrt-cli abrt-addon-ccpp abrt-addon-kerneloops abrt-addon-vmcore abrt-addon-xorg \
