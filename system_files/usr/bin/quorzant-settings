@@ -39,7 +39,7 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
 .side row:selected { background: #9d6bff; color: white; }
 .side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
-.lucide { font-family: "lucide"; font-size: 15px; color: white; }
+.lucide { font-family: "lucide"; padding: 0; margin: 0; font-size: 15px; color: white; }
 .page-title { font-size: 20px; font-weight: 800; }
 .dim { color: #a99bc4; }
 .badge { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 3px 12px; color: #e8e9ec; font-size: 12px; }
@@ -388,6 +388,10 @@ class Settings(Adw.Application):
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov2, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             gl = Gtk.Label(label=self.glyph.get(key, ""))
             gl.add_css_class("lucide")
+            gl.set_hexpand(True)
+            gl.set_vexpand(True)
+            gl.set_xalign(0.5)
+            gl.set_yalign(0.5)
             chip.append(gl)
             box.append(chip)
             box.append(Gtk.Label(label=title, xalign=0))

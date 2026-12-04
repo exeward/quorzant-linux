@@ -30,7 +30,7 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
 .side row:selected { background: #9d6bff; color: white; }
 .side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
-.lucide { font-family: "lucide"; font-size: 15px; color: white; }
+.lucide { font-family: "lucide"; padding: 0; margin: 0; font-size: 15px; color: white; }
 .ptitle { font-size: 22px; font-weight: 800; }
 .sect { font-size: 15px; font-weight: 800; margin-top: 10px; }
 .dim { color: #a99bc4; font-size: 11px; }
@@ -120,6 +120,10 @@ class Store(Adw.Application):
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             gl = Gtk.Label(label=GLYPH[key])
             gl.add_css_class("lucide")
+            gl.set_hexpand(True)
+            gl.set_vexpand(True)
+            gl.set_xalign(0.5)
+            gl.set_yalign(0.5)
             chip.append(gl)
             box.append(chip)
             box.append(Gtk.Label(label=name, xalign=0))
@@ -264,6 +268,10 @@ class Store(Adw.Application):
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         gl = Gtk.Label(label=GLYPH.get(_cat, GLYPH["juegos"]))
         gl.add_css_class("lucide")
+        gl.set_hexpand(True)
+        gl.set_vexpand(True)
+        gl.set_xalign(0.5)
+        gl.set_yalign(0.5)
         chip.append(gl)
         box.append(chip)
         txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
