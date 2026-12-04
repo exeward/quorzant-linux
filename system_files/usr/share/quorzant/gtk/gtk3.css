@@ -1,0 +1,29 @@
+/* Quorzant Linux - vidrio oscuro para GTK3 (Thunar y apps GTK3). Misma paleta que gtk4.css. */
+@define-color theme_selected_bg_color #8b5cf6;
+@define-color theme_selected_fg_color #ffffff;
+
+window, .background {
+    background-color: rgba(19, 17, 28, 0.84);
+    color: #f3f4f6;
+}
+headerbar, .titlebar {
+    background-image: none;
+    background-color: rgba(11, 10, 18, 0.90);
+    border-bottom: 1px solid #27223b;
+    color: #f3f4f6;
+}
+.sidebar, placessidebar, placessidebar list {
+    background-color: rgba(11, 10, 18, 0.90);
+}
+treeview.view, iconview, .view, textview text {
+    background-color: rgba(19, 17, 28, 0.60);
+    color: #f3f4f6;
+}
+*:selected, row:selected, iconview:selected, treeview.view:selected {
+    background-image: linear-gradient(90deg, #8b5cf6, #a855f7);
+    background-color: #8b5cf6;
+    color: #ffffff;
+    border-radius: 8px;
+}
+button.suggested-action { background-image: linear-gradient(90deg, #8b5cf6, #a855f7); color: #ffffff; }
+entry:focus { border-color: #8b5cf6; }

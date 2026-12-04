@@ -1,0 +1,36 @@
+/* Quorzant Linux - vidrio oscuro para GTK4 / libadwaita (Nautilus, Ajustes, etc.).
+   Fondo #13111C translucido, barra lateral #0B0A12, acento violeta #8B5CF6 -> #A855F7. */
+@define-color accent_bg_color #8b5cf6;
+@define-color accent_color #a855f7;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color rgba(19, 17, 28, 0.84);
+@define-color window_fg_color #f3f4f6;
+@define-color view_bg_color rgba(19, 17, 28, 0.60);
+@define-color view_fg_color #f3f4f6;
+@define-color headerbar_bg_color rgba(11, 10, 18, 0.90);
+@define-color headerbar_fg_color #f3f4f6;
+@define-color headerbar_border_color #27223b;
+@define-color sidebar_bg_color rgba(11, 10, 18, 0.90);
+@define-color secondary_sidebar_bg_color rgba(11, 10, 18, 0.90);
+@define-color card_bg_color rgba(27, 24, 40, 0.78);
+@define-color popover_bg_color rgba(19, 17, 28, 0.96);
+@define-color dialog_bg_color rgba(19, 17, 28, 0.94);
+
+window.background { border-radius: 14px; }
+
+/* selecciones en degradado violeta */
+.navigation-sidebar row:selected,
+.sidebar-pane row:selected,
+list.rich-list row:selected,
+listview row:selected,
+gridview child:selected,
+columnview row:selected {
+    background-image: linear-gradient(90deg, #8b5cf6, #a855f7);
+    color: #ffffff;
+    border-radius: 10px;
+}
+button.suggested-action {
+    background-image: linear-gradient(90deg, #8b5cf6, #a855f7);
+    color: #ffffff;
+}
+entry:focus-within, searchentry:focus-within { outline-color: #8b5cf6; }

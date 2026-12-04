@@ -69,8 +69,8 @@ safe("config", function()
         decoration = {
             rounding       = 14,
             rounding_power = 3.5, -- >2 da esquinas "squircle" (curva continua)
-            active_opacity   = 1.0,
-            inactive_opacity = 0.94,
+            active_opacity   = 0.94,
+            inactive_opacity = 0.88,
 
             shadow = {
                 enabled      = true,
@@ -81,8 +81,10 @@ safe("config", function()
 
             blur = {
                 enabled  = true,
-                size     = 6,
+                size     = 8,
                 passes   = 3,
+                new_optimizations = true,
+                ignore_opacity    = false,
                 noise    = 0.02,
                 vibrancy = 0.2,
             },
@@ -199,6 +201,9 @@ end)
 safe("capas", function()
     hl.layer_rule({ name = "qz-waybar-glass", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-dock-glass",   match = { namespace = "^qz-dock$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-island-glass", match = { namespace = "^qz-island$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-menu-glass",   match = { namespace = "^qz-startmenu$" }, blur = true, ignore_alpha = 0.2 })
+    hl.layer_rule({ name = "qz-snap-glass",   match = { namespace = "^qz-snap$" }, blur = true, ignore_alpha = 0.2 })
     hl.layer_rule({ name = "qz-rofi-glass",  match = { namespace = "^rofi$" }, blur = true, ignore_alpha = 0.2 })
 end)
 
@@ -206,6 +211,12 @@ end)
 -- Las reglas de abajo (widgets, apps propias) las pisan.
 safe("reglas globales", function()
     hl.window_rule({ name = "qz-float-all", match = { class = ".*" }, float = true, center = true, size = "(monitor_w*0.75) (monitor_h*0.78)" })
+end)
+
+-- Juegos y video: sin transparencia para no perder nitidez ni rendimiento
+safe("opacos", function()
+    hl.window_rule({ name = "qz-opaque-fs",    match = { fullscreen = true }, opaque = true })
+    hl.window_rule({ name = "qz-opaque-games", match = { class = "^(steam_app_.*|gamescope|mpv|vlc)$" }, opaque = true })
 end)
 
 -- Apps propias (Libadwaita): ocultan sus botones de ventana para no duplicar los de hyprbars;
@@ -229,11 +240,12 @@ end)
 ---------------------------------------
 safe("arranque", function()
     hl.on("hyprland.start", function()
+        hl.exec_cmd("/usr/libexec/quorzant-apply-theme")
         hl.exec_cmd("swaybg -i " .. wallpaper .. " -m fill")
         hl.exec_cmd("waybar -c " .. quorzant .. "/waybar/config.jsonc -s " .. quorzant .. "/waybar/style.css")
-        -- Centro de notificaciones (swaync) y dock con zoom (UN solo proceso de Quickshell)
+        -- Centro de notificaciones (swaync) y UN solo proceso de Quickshell: dock, isla y menu de inicio
         hl.exec_cmd("sh -c 'command -v swaync >/dev/null 2>&1 && exec swaync -c " .. quorzant .. "/swaync/config.json -s " .. quorzant .. "/swaync/style.css'")
-        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/dock/shell.qml'")
+        hl.exec_cmd("sh -c 'command -v quickshell >/dev/null 2>&1 && exec env QT_QUICK_BACKEND=software quickshell -p " .. quorzant .. "/shell/shell.qml'")
         -- Bloqueo por inactividad y agente de permisos
         hl.exec_cmd("sh -c 'command -v hypridle >/dev/null 2>&1 && exec hypridle -c " .. quorzant .. "/hypr/hypridle.conf'")
         hl.exec_cmd("sh -c '[ -x /usr/libexec/hyprpolkitagent ] && exec /usr/libexec/hyprpolkitagent'")

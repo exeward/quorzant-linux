@@ -1,15 +1,16 @@
-// Quorzant Linux - dock con zoom estilo Apple (Quickshell).
-// Iconos Papirus (GPL-3.0), animaciones con resorte, indicador de apps abiertas.
-//   quickshell -p /usr/share/quorzant/dock/shell.qml
+// Quorzant Linux - dock con zoom estilo macOS (Quickshell). Parte del unico proceso de Quickshell.
+// Iconos del tema del sistema (Tela violeta), indicador de apps abiertas.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-ShellRoot {
+Scope {
     id: root
 
+    signal startMenuRequested()
+
     readonly property var apps: [
-        { name: "Inicio",   icon: "", iconFile: "/usr/share/quorzant/logo/quorzant-q.png", cmd: "/usr/libexec/quorzant-startmenu", appId: "rofi" },
+        { name: "Inicio",   icon: "", iconFile: "/usr/share/quorzant/logo/quorzant-q.png", cmd: "@startmenu", appId: "quorzant-startmenu" },
         { name: "Terminal", icon: "kitty",                    cmd: "/usr/libexec/quorzant-terminal", appId: "kitty" },
         { name: "Firefox",  icon: "firefox",                  cmd: "firefox",         appId: "firefox" },
         { name: "Archivos", icon: "system-file-manager",      cmd: "dolphin",         appId: "org.kde.dolphin" },
@@ -122,9 +123,9 @@ ShellRoot {
                     // Punto de "app abierta"
                     Rectangle {
                         visible: root.isRunning(cell.modelData.appId)
-                        width: 4
-                        height: 4
-                        radius: 2
+                        width: 5
+                        height: 5
+                        radius: 3
                         color: "#8b5cf6"
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 130 - 8
@@ -140,7 +141,8 @@ ShellRoot {
                         anchors.fill: parent
                         onClicked: {
                             hop.restart()
-                            Quickshell.execDetached(["sh", "-c", cell.modelData.cmd])
+                            if (cell.modelData.cmd === "@startmenu") root.startMenuRequested()
+                            else Quickshell.execDetached(["sh", "-c", cell.modelData.cmd])
                         }
                     }
                 }

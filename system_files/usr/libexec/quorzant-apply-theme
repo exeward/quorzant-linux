@@ -1,0 +1,9 @@
+#!/bin/sh
+# Quorzant: aplica el CSS de vidrio violeta de GTK3 y GTK4 a este usuario (al iniciar sesion).
+# Si el usuario ya tiene su propio gtk.css (archivo normal), no se toca.
+link() { # origen destino
+    mkdir -p "$(dirname "$2")"
+    if [ ! -e "$2" ] || [ -L "$2" ]; then ln -sfn "$1" "$2"; fi
+}
+link /usr/share/quorzant/gtk/gtk4.css "$HOME/.config/gtk-4.0/gtk.css"
+link /usr/share/quorzant/gtk/gtk3.css "$HOME/.config/gtk-3.0/gtk.css"

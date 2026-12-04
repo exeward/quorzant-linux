@@ -85,7 +85,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
@@ -144,8 +144,17 @@ fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppucci
     6a7887331cd38c852c60dc0f62341456ccc45a1670d4c0c22b405790fbdebc5f /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig
 fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.svg" \
     d9eabcdf2764d114faa5bb74fdaa0a3617184191741a7526d3ebfbd30606c3f8 /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.svg
+# Tema "QuorzantGlass": el mismo Catppuccin Mocha Mauve pero con ventanas translucidas y desenfoque
+mkdir -p /usr/share/Kvantum/QuorzantGlass
+cp /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.svg /usr/share/Kvantum/QuorzantGlass/QuorzantGlass.svg
+sed 's/^translucent_windows=false/translucent_windows=true/; s/^blurring=false/blurring=true/; s/^reduce_window_opacity=10/reduce_window_opacity=14/' \
+    /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig > /usr/share/Kvantum/QuorzantGlass/QuorzantGlass.kvconfig
 mkdir -p /etc/xdg/Kvantum
-printf '[General]\ntheme=catppuccin-mocha-mauve\n' > /etc/xdg/Kvantum/kvantum.kvconfig
+printf '[General]\ntheme=QuorzantGlass\n' > /etc/xdg/Kvantum/kvantum.kvconfig
+# CSS de vidrio para GTK3/GTK4: tambien en /etc/skel (usuarios nuevos); los existentes lo reciben al iniciar sesion
+mkdir -p /etc/skel/.config/gtk-4.0 /etc/skel/.config/gtk-3.0
+ln -sfn /usr/share/quorzant/gtk/gtk4.css /etc/skel/.config/gtk-4.0/gtk.css
+ln -sfn /usr/share/quorzant/gtk/gtk3.css /etc/skel/.config/gtk-3.0/gtk.css
 
 ### Tema coherente: oscuro en GTK y Qt, iconos Papirus-Dark
 mkdir -p /etc/gtk-3.0 /etc/gtk-4.0

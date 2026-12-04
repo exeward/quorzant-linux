@@ -1,0 +1,14 @@
+#!/bin/bash
+# Quorzant: datos para la isla dinamica. Salida: cpu% mem% mic cam escudo   (tarda ~1 s)
+read -r _ u n s i w q sq st _ < /proc/stat
+t1=$((u+n+s+i+w+q+sq+st)); i1=$((i+w))
+sleep 1
+read -r _ u n s i w q sq st _ < /proc/stat
+t2=$((u+n+s+i+w+q+sq+st)); i2=$((i+w))
+dt=$((t2-t1))
+cpu=0; [ "$dt" -gt 0 ] && cpu=$(( 100 * (dt - (i2 - i1)) / dt ))
+mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{printf "%d", 100*(t-a)/t}' /proc/meminfo)
+mic=0; [ "$(pactl list short source-outputs 2>/dev/null | wc -l)" -gt 0 ] && mic=1
+cam=0; fuser -s /dev/video* 2>/dev/null && cam=1
+sh=0; [ -e /etc/NetworkManager/conf.d/90-quorzant-mac.conf ] && [ -e /etc/systemd/resolved.conf.d/90-quorzant-dot.conf ] && sh=1
+echo "$cpu $mem $mic $cam $sh"

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Quorzant: Modo Blindado = MAC aleatoria en Wi-Fi + DNS cifrado (DNS sobre TLS, Quad9).
+# Uso: quorzant-shield on | off | toggle | status      (los cambios piden clave de administrador)
+NM=/etc/NetworkManager/conf.d/90-quorzant-mac.conf
+DOT=/etc/systemd/resolved.conf.d/90-quorzant-dot.conf
+state() { [ -e "$NM" ] && [ -e "$DOT" ]; }
+case "$1" in
+    status) state && echo on || echo off ;;
+    on)
+        pkexec sh -c "mkdir -p /etc/NetworkManager/conf.d /etc/systemd/resolved.conf.d &&
+          printf '[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=random\n' > $NM &&
+          printf '[Resolve]\nDNS=9.9.9.9#dns.quad9.net 149.112.112.112#dns.quad9.net\nDNSOverTLS=yes\n' > $DOT &&
+          nmcli general reload; systemctl restart systemd-resolved"
+        ;;
+    off) pkexec sh -c "rm -f $NM $DOT; nmcli general reload; systemctl restart systemd-resolved" ;;
+    toggle) if state; then "$0" off; else "$0" on; fi ;;
+    *) echo "uso: quorzant-shield on|off|toggle|status" >&2; exit 1 ;;
+esac

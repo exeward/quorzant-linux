@@ -1,5 +1,9 @@
 #!/bin/sh
-# Quorzant: Menu de Inicio (Rofi). Si ya esta abierto, lo cierra (alternar).
+# Quorzant: Menu de Inicio. Se abre en el Quickshell que ya esta corriendo (IPC);
+# si no responde, usa el menu de respaldo con Rofi. Si ya esta abierto, lo cierra.
+if quickshell -p /usr/share/quorzant/shell/shell.qml ipc call startmenu toggle >/dev/null 2>&1; then
+    exit 0
+fi
 if pgrep -x rofi >/dev/null 2>&1; then
     pkill -x rofi
     exit 0

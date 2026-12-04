@@ -15,11 +15,11 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 CSS = b"""
 @define-color accent_bg_color #8b5cf6;
 @define-color accent_color #a855f7;
-@define-color window_bg_color #0b0a12;
-@define-color view_bg_color #0b0a12;
-@define-color headerbar_bg_color #0b0a12;
-@define-color sidebar_bg_color #0f0d18;
-@define-color card_bg_color #13111c;
+@define-color window_bg_color rgba(19, 17, 28, 0.84);
+@define-color view_bg_color rgba(19, 17, 28, 0.60);
+@define-color headerbar_bg_color rgba(11, 10, 18, 0.90);
+@define-color sidebar_bg_color rgba(11, 10, 18, 0.90);
+@define-color card_bg_color rgba(27, 24, 40, 0.78);
 @define-color window_fg_color #f3f4f6;
 .sidebar-list row { border-radius: 10px; margin: 2px 6px; padding: 4px 4px; }
 .sidebar-list row:selected { background: #8b5cf6; color: #ffffff; }
