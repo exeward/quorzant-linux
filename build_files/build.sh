@@ -157,6 +157,7 @@ unzip -q -o /tmp/catppuccin-gtk.zip -d /usr/share/themes
 fetch "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz" \
     7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8 /tmp/bibata.tar.xz
 tar -xJf /tmp/bibata.tar.xz -C /usr/share/icons
+KV=71105d224fef95dd023691303477ce3eea487457
 mkdir -p /usr/share/Kvantum/catppuccin-mocha-mauve
 fetch "https://raw.githubusercontent.com/catppuccin/Kvantum/$KV/themes/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig" \
     6a7887331cd38c852c60dc0f62341456ccc45a1670d4c0c22b405790fbdebc5f /usr/share/Kvantum/catppuccin-mocha-mauve/catppuccin-mocha-mauve.kvconfig
