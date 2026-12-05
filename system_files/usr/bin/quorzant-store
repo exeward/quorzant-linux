@@ -163,14 +163,21 @@ def load_catalog():
                 if el.get("type") in ("desktop-application", "desktop"):
                     a = App()
                     bid = ""
+                    es_name = es_sum = False  # el catalogo trae el idioma base y traducciones; se prefiere espanol
                     cid = (el.findtext("id") or "").strip()
                     a.id = cid[:-8] if cid.endswith(".desktop") else cid
                     for ch in el:
                         lang = ch.get("{http://www.w3.org/XML/1998/namespace}lang")
-                        if ch.tag == "name" and not lang:
+                        if ch.tag == "name" and (not lang or lang in ("es", "es_AR", "es-AR")):
+                            if not lang and a.name and es_name:
+                                continue
                             a.name = (ch.text or "").strip()
-                        elif ch.tag == "summary" and not lang:
+                            es_name = es_name or bool(lang)
+                        elif ch.tag == "summary" and (not lang or lang in ("es", "es_AR", "es-AR")):
+                            if not lang and a.summary and es_sum:
+                                continue
                             a.summary = (ch.text or "").strip()
+                            es_sum = es_sum or bool(lang)
                         elif ch.tag == "bundle" and (ch.text or "").startswith("app/"):
                             bid = ch.text.split("/")[1]
                         elif ch.tag == "project_license":
@@ -414,8 +421,8 @@ class Store(Adw.Application):
             self.set_notice("", None)
         if first:
             self.side.select_row(self.rows[0])
-        else:
-            self.show(self.cur)
+            self.cur = "inicio"
+        self.show(self.cur)  # siempre: el catalogo acaba de llegar y la vista puede haberse dibujado vacia
         return False
 
     def set_notice(self, text, action):
