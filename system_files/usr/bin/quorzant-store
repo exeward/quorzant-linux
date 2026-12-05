@@ -1,6 +1,4 @@
 #!/usr/bin/python3
-"""Quorzant: Tienda (GTK4 + libadwaita), diseno Quorzant Violet. Catalogo curado de apps de Flathub.
-Instala, abre y quita con flatpak (por usuario, sin permisos de administrador). Lo instalado sale de `flatpak list`."""
 # En maquinas virtuales GTK4 necesita renderizado por software
 import os as _os
 import subprocess as _sp
@@ -10,14 +8,30 @@ try:
 except OSError:
     pass
 
+"""Quorzant: Tienda (GTK4 + libadwaita), diseno Quorzant Violet, con backend real de Flatpak/Flathub.
+Catalogo: AppStream de Flathub (buscar, categorias, ficha, permisos, verificada). Acciones: instalar, actualizar,
+desinstalar y abrir, con progreso y errores claros. No trae apps de ejemplo: todo sale del catalogo o de `flatpak`.
+Instala por usuario (--user), sin permisos de administrador."""
+import gzip
+import os
+import re
 import subprocess
 import sys
+import threading
+import xml.etree.ElementTree as ET
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+APPSTREAM_DIRS = [
+    os.path.expanduser("~/.local/share/flatpak/appstream/flathub/x86_64/active"),
+    "/var/lib/flatpak/appstream/flathub/x86_64/active",
+]
 
 CSS = b"""
 @define-color accent_bg_color #9d6bff;
@@ -26,11 +40,11 @@ CSS = b"""
 @define-color view_bg_color transparent;
 @define-color window_fg_color #f2f3f5;
 window, .background { font-family: "Plus Jakarta Sans"; }
+.lucide { font-family: "lucide"; padding: 0; margin: 0; font-size: 15px; color: white; }
 .side { background: rgba(0,0,0,0.18); padding: 8px; border-right: 1px solid rgba(157,107,255,0.18); }
 .side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
 .side row:selected { background: #9d6bff; color: white; }
 .side row:hover:not(:selected) { background: rgba(255,255,255,0.07); }
-.lucide { font-family: "lucide"; padding: 0; margin: 0; font-size: 15px; color: white; }
 .ptitle { font-size: 22px; font-weight: 800; }
 .sect { font-size: 15px; font-weight: 800; margin-top: 10px; }
 .dim { color: #a99bc4; font-size: 11px; }
@@ -39,62 +53,254 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .appname { font-weight: 700; }
 .banner { background-image: linear-gradient(120deg, #1d1a6b, #3a2aa8 55%, #5b3df0); border-radius: 22px; padding: 26px 30px; }
 .banner-title { font-size: 28px; font-weight: 800; }
+.badge-ok { background: rgba(74,222,128,0.18); color: #86efac; border-radius: 10px; padding: 2px 10px; font-size: 11px; }
+.badge-warn { background: rgba(255,200,87,0.15); color: #ffc857; border-radius: 10px; padding: 2px 10px; font-size: 11px; }
+.perm { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 6px 12px; }
+.perm.risk { background: rgba(255,107,107,0.16); }
+.err { color: #ff8b8b; }
 button.inst { background: rgba(255,255,255,0.10); border-radius: 12px; padding: 4px 16px; min-height: 26px; font-size: 12px; font-weight: 600; }
 button.inst:hover { background: rgba(255,255,255,0.20); }
 button.inst.on { background: #9d6bff; color: white; }
+button.inst.bad { background: rgba(255,107,107,0.25); color: #ffb3b3; }
 button.white { background: white; color: #170d2a; border-radius: 12px; padding: 6px 18px; font-weight: 700; }
+progressbar trough { background: rgba(255,255,255,0.12); min-height: 5px; border-radius: 3px; }
+progressbar progress { background: #9d6bff; min-height: 5px; border-radius: 3px; }
 """
 
-# id de Flathub, nombre, descripcion, categoria, icono simbolico, color
-APPS = [
-    ("com.valvesoftware.Steam", "Steam", "Tu biblioteca de juegos", "juegos", "applications-games-symbolic", "#3f6fe0"),
-    ("org.libreoffice.LibreOffice", "LibreOffice", "Suite de oficina", "trabajo", "x-office-document-symbolic", "#3fc98a"),
-    ("org.videolan.VLC", "VLC", "Reproductor de video", "multimedia", "media-playback-start-symbolic", "#e0954a"),
-    ("com.bitwarden.desktop", "Bitwarden", "Gestor de contraseñas", "seguridad", "security-high-symbolic", "#4a7fe0"),
-    ("org.mozilla.Thunderbird", "Thunderbird", "Correo y calendario", "trabajo", "mail-unread-symbolic", "#3f8ae0"),
-    ("com.obsproject.Studio", "OBS Studio", "Grabar y transmitir", "multimedia", "camera-video-symbolic", "#9d52e0"),
-    ("com.heroicgameslauncher.hgl", "Heroic", "Epic y GOG", "juegos", "applications-games-symbolic", "#7a52e0"),
-    ("org.prismlauncher.PrismLauncher", "Prism Launcher", "Lanzador de Minecraft", "juegos", "applications-games-symbolic", "#3fc98a"),
-    ("net.lutris.Lutris", "Lutris", "Juegos de todas las plataformas", "juegos", "applications-games-symbolic", "#e0954a"),
-    ("org.gimp.GIMP", "GIMP", "Editor de imágenes", "multimedia", "applications-graphics-symbolic", "#e0529c"),
-    ("org.kde.kdenlive", "Kdenlive", "Editor de video", "multimedia", "camera-video-symbolic", "#3fb0d8"),
-    ("org.audacityteam.Audacity", "Audacity", "Editor de audio", "multimedia", "audio-x-generic-symbolic", "#e0526c"),
-    ("org.keepassxc.KeePassXC", "KeePassXC", "Contraseñas sin nube", "seguridad", "dialog-password-symbolic", "#3fc98a"),
-    ("org.signal.Signal", "Signal", "Mensajería privada", "seguridad", "mail-message-new-symbolic", "#3f8ae0"),
-]
-GLYPH = {"inicio":"","juegos":"","trabajo":"","multimedia":"","seguridad":"","biblioteca":"","actualizaciones":""}
+# Selecciones editoriales para Inicio: solo se muestran si existen en el catalogo real (con nombre y resumen reales).
+START = ["com.valvesoftware.Steam", "org.libreoffice.LibreOffice", "org.videolan.VLC", "com.bitwarden.desktop",
+         "org.mozilla.Thunderbird", "com.obsproject.Studio"]
+PLAY = ["com.heroicgameslauncher.hgl", "org.prismlauncher.PrismLauncher", "net.lutris.Lutris"]
 SECTIONS = [
-    ("inicio", "Inicio", "go-home-symbolic", "#8b8dff"),
-    ("juegos", "Juegos", "applications-games-symbolic", "#e0529c"),
-    ("trabajo", "Trabajo", "briefcase-symbolic", "#3f8ae0"),
-    ("multimedia", "Multimedia", "applications-multimedia-symbolic", "#e0526c"),
-    ("seguridad", "Seguridad", "security-high-symbolic", "#5a6be0"),
-    ("biblioteca", "Biblioteca", "folder-symbolic", "#3fb0d8"),
-    ("actualizaciones", "Actualizaciones", "software-update-available-symbolic", "#9d52e0"),
+    ("inicio", "Inicio", "", "#8b8dff"),
+    ("juegos", "Juegos", "", "#e0529c"),
+    ("trabajo", "Trabajo", "", "#3f8ae0"),
+    ("multimedia", "Multimedia", "", "#e0526c"),
+    ("seguridad", "Seguridad", "", "#5a6be0"),
+    ("biblioteca", "Biblioteca", "", "#3fb0d8"),
+    ("actualizaciones", "Actualizaciones", "", "#9d52e0"),
 ]
+# categoria de la tienda -> categorias freedesktop del catalogo
+CATS = {
+    "juegos": {"Game"},
+    "trabajo": {"Office", "Development", "ProjectManagement", "Education", "Science"},
+    "multimedia": {"AudioVideo", "Audio", "Video", "Graphics", "Photography"},
+    "seguridad": {"Security"},
+}
 
 
-def run(cmd, timeout=20):
+def fmt_size(n):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return ("%d %s" if unit == "B" else "%.1f %s") % (n, unit)
+        n /= 1024.0
+
+
+def run(cmd, timeout=40):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
-    except Exception:
-        return ""
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout, r.stderr
+    except Exception as e:  # noqa: BLE001
+        return 1, "", str(e)
 
 
-def installed_ids():
-    return set(run(["flatpak", "list", "--app", "--columns=application"]).split())
+def clear_error(stderr):
+    """Traduce el error de flatpak a un mensaje claro."""
+    t = (stderr or "").lower()
+    if re.search(r"resolve|network|connection|timed out|temporary failure|unreachable|tls", t):
+        return "Sin conexión a Flathub. Revisá tu internet e intentá de nuevo."
+    if "no remote refs" in t or "nothing matches" in t or "not found" in t:
+        return "La app no está disponible en Flathub."
+    if "no space left" in t or "not enough" in t:
+        return "No hay espacio suficiente en el disco."
+    if "permission denied" in t or "not allowed" in t:
+        return "No hay permisos para esa acción."
+    if "remote" in t and "flathub" in t:
+        return "Flathub no está activado. Activalo desde el aviso de arriba."
+    last = [ln for ln in (stderr or "").strip().splitlines() if ln.strip()]
+    return (last[-1] if last else "La acción falló.")[:160]
+
+
+# ------------------------------------------------------------------ catalogo
+class App:
+    __slots__ = ("id", "name", "summary", "cats", "icon", "verified", "license", "version", "desc")
+
+    def __init__(self):
+        self.id = self.name = self.summary = self.icon = self.license = self.version = self.desc = ""
+        self.cats = set()
+        self.verified = False
+
+
+def appstream_dir():
+    for d in APPSTREAM_DIRS:
+        if os.path.exists(os.path.join(d, "appstream.xml.gz")):
+            return d
+    return None
+
+
+def load_catalog():
+    """Lee el AppStream de Flathub. Devuelve {id: App}; vacio si todavia no hay catalogo."""
+    d = appstream_dir()
+    if not d:
+        return {}
+    apps = {}
+    try:
+        with gzip.open(os.path.join(d, "appstream.xml.gz"), "rb") as fh:
+            for _ev, el in ET.iterparse(fh, events=("end",)):
+                if el.tag != "component":
+                    continue
+                if el.get("type") in ("desktop-application", "desktop"):
+                    a = App()
+                    cid = (el.findtext("id") or "").strip()
+                    a.id = cid[:-8] if cid.endswith(".desktop") else cid
+                    for ch in el:
+                        lang = ch.get("{http://www.w3.org/XML/1998/namespace}lang")
+                        if ch.tag == "name" and not lang:
+                            a.name = (ch.text or "").strip()
+                        elif ch.tag == "summary" and not lang:
+                            a.summary = (ch.text or "").strip()
+                        elif ch.tag == "project_license":
+                            a.license = (ch.text or "").strip()
+                        elif ch.tag == "categories":
+                            a.cats = {c.text for c in ch if c.text}
+                        elif ch.tag == "icon" and ch.get("type") == "cached" and not a.icon:
+                            a.icon = os.path.join(d, "icons", "%sx%s" % (ch.get("width", "64"), ch.get("width", "64")), ch.text or "")
+                        elif ch.tag == "releases":
+                            r = next(iter(ch), None)
+                            a.version = r.get("version", "") if r is not None else ""
+                        elif ch.tag == "description" and not lang:
+                            a.desc = " ".join("".join(p.itertext()).strip() for p in ch if p.tag in ("p", "li"))[:700]
+                        elif ch.tag == "custom":
+                            for v in ch:
+                                if v.get("key") == "flathub::verification::verified" and (v.text or "").strip() == "true":
+                                    a.verified = True
+                    if a.id and a.name:
+                        apps[a.id] = a
+                el.clear()
+    except (OSError, ET.ParseError, EOFError):
+        return {}
+    return apps
 
 
 def has_flathub():
-    return "flathub" in run(["flatpak", "remotes", "--columns=name"])
+    code, out, _ = run(["flatpak", "remotes", "--columns=name"], 10)
+    return code == 0 and "flathub" in out.split()
 
 
+def installed_apps():
+    """{id: (nombre, version)} de lo instalado (usuario y sistema)."""
+    code, out, _ = run(["flatpak", "list", "--app", "--columns=application,name,version"], 20)
+    res = {}
+    if code == 0:
+        for ln in out.splitlines():
+            p = ln.split("\t")
+            if p and p[0]:
+                res[p[0]] = (p[1] if len(p) > 1 else p[0], p[2] if len(p) > 2 else "")
+    return res
+
+
+def pending_updates():
+    code, out, _ = run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,name,version"], 60)
+    res = []
+    if code == 0:
+        for ln in out.splitlines():
+            p = ln.split("\t")
+            if p and p[0]:
+                res.append((p[0], p[1] if len(p) > 1 else p[0], p[2] if len(p) > 2 else ""))
+    return res
+
+
+PERM_LABELS = [
+    ("shared", "network", "Acceso a internet", False),
+    ("sockets", "wayland", "Mostrar ventanas", False),
+    ("sockets", "fallback-x11", "Mostrar ventanas (modo compatible)", False),
+    ("sockets", "x11", "Mostrar ventanas (X11)", False),
+    ("sockets", "pulseaudio", "Reproducir y grabar audio", False),
+    ("sockets", "pcsc", "Lector de tarjetas inteligentes", False),
+    ("sockets", "cups", "Impresoras", False),
+    ("sockets", "ssh-auth", "Usar tus claves SSH", True),
+    ("devices", "all", "Acceso a todos los dispositivos", True),
+    ("devices", "dri", "Aceleración gráfica", False),
+    ("devices", "kvm", "Virtualización", False),
+    ("devices", "input", "Dispositivos de entrada", False),
+    ("shared", "ipc", "Comunicación entre procesos", False),
+]
+FS_LABELS = {
+    "host": ("Acceso a TODO tu sistema de archivos", True),
+    "host-os": ("Lectura de archivos del sistema", True),
+    "home": ("Acceso a tu carpeta personal", True),
+    "xdg-download": ("Carpeta Descargas", False),
+    "xdg-documents": ("Carpeta Documentos", False),
+    "xdg-pictures": ("Carpeta Imágenes", False),
+    "xdg-music": ("Carpeta Música", False),
+    "xdg-videos": ("Carpeta Videos", False),
+    "xdg-desktop": ("Escritorio", False),
+}
+
+
+def parse_permissions(text):
+    """Convierte la salida de `flatpak remote-info --show-permissions` en una lista (texto, riesgoso)."""
+    ctx, section = {}, ""
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if ln.startswith("[") and ln.endswith("]"):
+            section = ln[1:-1]
+        elif "=" in ln and section == "Context":
+            k, _, v = ln.partition("=")
+            ctx[k] = [x for x in v.split(";") if x]
+    out = []
+    for key, val, label, risk in PERM_LABELS:
+        if val in ctx.get(key, []):
+            out.append((label, risk))
+    for fs in ctx.get("filesystems", []):
+        base = fs.split(":")[0].lstrip("!")
+        if base in FS_LABELS and not fs.startswith("!"):
+            lab, risk = FS_LABELS[base]
+            out.append((lab + (" (solo lectura)" if fs.endswith(":ro") else ""), risk and not fs.endswith(":ro")))
+        elif base.startswith("xdg-") or base.startswith("~") or base.startswith("/"):
+            out.append(("Acceso a " + base, False))
+    return out
+
+
+def icon_widget(path, size, glyph):
+    """Icono real del catalogo; si no existe, chip con glifo Lucide."""
+    if path and os.path.exists(path):
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True)
+            pic = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(pb))
+            pic.set_size_request(size, size)
+            pic.set_halign(Gtk.Align.CENTER)
+            pic.set_valign(Gtk.Align.CENTER)
+            return pic
+        except GLib.Error:
+            pass
+    chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=size, height_request=size)
+    chip.add_css_class("perm")
+    gl = Gtk.Label(label=glyph)
+    gl.add_css_class("lucide")
+    gl.set_hexpand(True)
+    gl.set_vexpand(True)
+    chip.append(gl)
+    return chip
+
+
+def lbl(text, css=None, wrap=False, xalign=0.0):
+    w = Gtk.Label(label=text, xalign=xalign, wrap=wrap)
+    if css:
+        w.add_css_class(css)
+    return w
+
+
+# ------------------------------------------------------------------ aplicacion
 class Store(Adw.Application):
     def __init__(self):
         super().__init__(application_id="org.quorzant.Store", flags=Gio.ApplicationFlags.FLAGS_NONE)
-        self.installed = set()
-        self.buttons = {}
-        self.busy = set()
+        self.catalog = {}
+        self.installed = {}
+        self.busy = {}      # id -> (progress widget, texto)
+        self.buttons = {}   # id -> [botones]
+        self.cur = "inicio"
+        self.status = lbl("", "dim")
 
     def do_activate(self):
         win = self.props.active_window or self.build()
@@ -105,12 +311,11 @@ class Store(Adw.Application):
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self.installed = installed_ids()
 
         side = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=190)
         side.add_css_class("side")
         self.rows = []
-        for key, name, icon, color in SECTIONS:
+        for key, name, glyph, color in SECTIONS:
             row = Gtk.ListBoxRow()
             box = Gtk.Box(spacing=10)
             chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=26, height_request=26)
@@ -118,12 +323,10 @@ class Store(Adw.Application):
             cp = Gtk.CssProvider()
             cp.load_from_data((".c_%s { background: %s; border-radius: 8px; }" % (key, color)).encode())
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-            gl = Gtk.Label(label=GLYPH[key])
+            gl = Gtk.Label(label=glyph)
             gl.add_css_class("lucide")
             gl.set_hexpand(True)
             gl.set_vexpand(True)
-            gl.set_xalign(0.5)
-            gl.set_yalign(0.5)
             chip.append(gl)
             box.append(chip)
             box.append(Gtk.Label(label=name, xalign=0))
@@ -132,17 +335,25 @@ class Store(Adw.Application):
             side.append(row)
             self.rows.append(row)
         side.connect("row-selected", self.on_row)
+        self.side = side
 
         self.search = Gtk.SearchEntry(placeholder_text="Buscar apps", width_request=260)
-        self.search.connect("search-changed", self.on_search)
-        self.title = Gtk.Label(label="Inicio", xalign=0, hexpand=True)
-        self.title.add_css_class("ptitle")
-        top = Gtk.Box(margin_top=14, margin_start=22, margin_end=22, margin_bottom=6)
+        self.search.connect("activate", self.on_search)
+        self.search.connect("search-changed", self.on_search_changed)
+        self.back = Gtk.Button(label="‹ Volver", visible=False)
+        self.back.add_css_class("inst")
+        self.back.connect("clicked", lambda _b: self.show(self.cur))
+        self.title = lbl("Inicio", "ptitle")
+        self.title.set_hexpand(True)
+        top = Gtk.Box(spacing=10, margin_top=14, margin_start=22, margin_end=22, margin_bottom=6)
+        top.append(self.back)
         top.append(self.title)
         top.append(self.search)
         self.content = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
+        self.notice = Gtk.Box(margin_start=22, margin_end=22, spacing=10)
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         right.append(top)
+        right.append(self.notice)
         right.append(self.content)
         body = Gtk.Box()
         body.append(side)
@@ -151,192 +362,408 @@ class Store(Adw.Application):
         view.set_content(body)
         self.win = Adw.ApplicationWindow(application=self, title="Tienda Quorzant", default_width=1000, default_height=700)
         self.win.set_content(view)
-        side.select_row(self.rows[0])
+        self.reload_state(first=True)
         return self.win
 
-    # ---------- vistas ----------
-    def on_row(self, _lb, row):
-        if row is None:
-            return
-        self.search.set_text("")
-        self.show(row._key)
+    # ---------- estado ----------
+    def reload_state(self, first=False):
+        """Carga catalogo y lista de instaladas en segundo plano."""
+        def work():
+            fh = has_flathub()
+            cat = load_catalog() if fh else {}
+            inst = installed_apps()
+            GLib.idle_add(self.state_loaded, fh, cat, inst, first)
+        threading.Thread(target=work, daemon=True).start()
+        self.set_notice("Cargando catálogo…", None)
 
-    def on_search(self, entry):
-        q = entry.get_text().strip().lower()
-        if not q:
+    def state_loaded(self, fh, cat, inst, first):
+        self.flathub, self.catalog, self.installed = fh, cat, inst
+        if not fh:
+            self.set_notice("Flathub no está activado en este equipo.", ("Activar Flathub", self.enable_flathub))
+        elif not cat:
+            self.set_notice("Todavía no hay catálogo descargado.", ("Descargar catálogo", self.fetch_catalog))
+        else:
+            self.set_notice("", None)
+        if first:
+            self.side.select_row(self.rows[0])
+        else:
+            self.show(self.cur)
+        return False
+
+    def set_notice(self, text, action):
+        c = self.notice.get_first_child()
+        while c:
+            nxt = c.get_next_sibling()
+            self.notice.remove(c)
+            c = nxt
+        if not text:
             return
+        bar = Gtk.Box(spacing=10, hexpand=True)
+        bar.add_css_class("card")
+        bar.append(lbl(text))
+        bar.get_first_child().set_hexpand(True)
+        if action:
+            b = Gtk.Button(label=action[0])
+            b.add_css_class("inst")
+            b.add_css_class("on")
+            b.connect("clicked", lambda _b: action[1]())
+            bar.append(b)
+        self.notice.append(bar)
+
+    def enable_flathub(self):
+        self.set_notice("Activando Flathub…", None)
+        self.run_async(["flatpak", "remote-add", "--if-not-exists", "--user", "flathub", FLATHUB_URL],
+                       lambda ok, err: (self.fetch_catalog() if ok else self.set_notice(err, ("Reintentar", self.enable_flathub))))
+
+    def fetch_catalog(self):
+        self.set_notice("Descargando catálogo de Flathub…", None)
+        self.run_async(["flatpak", "update", "--appstream", "--user", "-y", "--noninteractive", "flathub"],
+                       lambda ok, err: self.reload_state() if ok else self.set_notice(err, ("Reintentar", self.fetch_catalog)))
+
+    def run_async(self, cmd, done, progress=None):
+        """Ejecuta un comando; llama done(ok, mensaje_de_error) y progress(0..1) si se pueden leer porcentajes."""
+        def work():
+            try:
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=0)
+            except OSError as e:
+                GLib.idle_add(done, False, str(e))
+                return
+            buf = ""
+            while True:
+                ch = p.stdout.read(64)
+                if not ch:
+                    break
+                buf += ch
+                if progress:
+                    m = re.findall(r"(\d{1,3})%", buf[-200:])
+                    if m:
+                        GLib.idle_add(progress, min(1.0, int(m[-1]) / 100.0))
+                buf = buf[-400:]
+            err = p.stderr.read()
+            p.wait()
+            ok = p.returncode == 0
+            GLib.idle_add(done, ok, "" if ok else clear_error(err))
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---------- navegacion ----------
+    def on_row(self, _lb, row):
+        if row is not None:
+            self.search.set_text("")
+            self.show(row._key)
+
+    def on_search_changed(self, e):
+        if not e.get_text().strip() and self.cur == "buscar":
+            self.show("inicio")
+
+    def on_search(self, e):
+        q = e.get_text().strip().lower()
+        if len(q) < 2:
+            return
+        self.cur = "buscar"
         self.title.set_text("Resultados")
-        hits = [a for a in APPS if q in (a[1] + " " + a[2]).lower()]
+        self.back.set_visible(False)
+        hits = [a for a in self.catalog.values() if q in a.name.lower() or q in a.summary.lower() or q in a.id.lower()]
+        hits.sort(key=lambda a: (not a.name.lower().startswith(q), not a.verified, a.name.lower()))
         col = self.column()
-        if hits:
-            col.append(self.grid(hits))
-        col.append(self.dim("Para más apps, buscá en flathub.org o con «flatpak search»."))
+        if not self.catalog:
+            col.append(lbl("No hay catálogo todavía. Descargalo con el aviso de arriba.", "dim"))
+        elif hits:
+            col.append(self.grid(hits[:60]))
+            col.append(lbl("%d resultado(s)%s." % (len(hits), ", mostrando 60" if len(hits) > 60 else ""), "dim"))
+        else:
+            col.append(lbl("No se encontró «%s» en Flathub." % e.get_text().strip(), "dim"))
         self.content.set_child(col)
 
     def column(self):
         return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=22, margin_end=22, margin_bottom=22)
 
-    def dim(self, text):
-        lb = Gtk.Label(label=text, xalign=0, wrap=True)
-        lb.add_css_class("dim")
-        return lb
-
     def sect(self, text):
-        lb = Gtk.Label(label=text, xalign=0)
-        lb.add_css_class("sect")
-        return lb
+        return lbl(text, "sect")
 
     def show(self, key):
+        self.cur = key
         self.buttons = {}
-        names = {k: n for k, n, _i, _c in SECTIONS}
+        self.back.set_visible(False)
+        names = {k: n for k, n, _g, _c in SECTIONS}
         self.title.set_text(names.get(key, ""))
         col = self.column()
-        if not has_flathub():
-            bar = Gtk.Box(spacing=10)
-            bar.add_css_class("card")
-            msg = Gtk.Label(label="Flathub no está activado en este equipo.", xalign=0, hexpand=True)
-            btn = Gtk.Button(label="Activar Flathub")
-            btn.add_css_class("inst")
-            btn.add_css_class("on")
-            btn.connect("clicked", lambda _b: self.spawn(
-                ["flatpak", "remote-add", "--if-not-exists", "--user", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"],
-                lambda: self.show(key)))
-            bar.append(msg)
-            bar.append(btn)
-            col.append(bar)
+        have = [self.catalog[i] for i in START if i in self.catalog]
         if key == "inicio":
             col.append(self.banner())
-            col.append(self.sect("Para empezar"))
-            col.append(self.grid([a for a in APPS if a[0] in (
-                "com.valvesoftware.Steam", "org.libreoffice.LibreOffice", "org.videolan.VLC",
-                "com.bitwarden.desktop", "org.mozilla.Thunderbird", "com.obsproject.Studio")]))
-            col.append(self.sect("Para jugar"))
-            col.append(self.grid([a for a in APPS if a[3] == "juegos"][:3]))
-        elif key in ("juegos", "trabajo", "multimedia", "seguridad"):
-            col.append(self.grid([a for a in APPS if a[3] == key]))
+            if have:
+                col.append(self.sect("Para empezar"))
+                col.append(self.grid(have))
+            play = [self.catalog[i] for i in PLAY if i in self.catalog]
+            if play:
+                col.append(self.sect("Para jugar"))
+                col.append(self.grid(play))
+            if not self.catalog:
+                col.append(lbl("Cuando haya catálogo vas a ver acá las apps recomendadas.", "dim"))
+        elif key in CATS:
+            apps = [a for a in self.catalog.values() if a.cats & CATS[key]]
+            apps.sort(key=lambda a: (not a.verified, a.name.lower()))
+            if apps:
+                col.append(self.grid(apps[:60]))
+                col.append(lbl("%d apps en esta categoría%s." % (len(apps), ", mostrando 60 (las verificadas primero)" if len(apps) > 60 else ""), "dim"))
+            else:
+                col.append(lbl("Sin apps para mostrar: falta el catálogo.", "dim"))
         elif key == "biblioteca":
-            self.installed = installed_ids()
-            mine = [a for a in APPS if a[0] in self.installed]
-            others = sorted(self.installed - {a[0] for a in APPS})
-            if mine:
-                col.append(self.grid(mine))
-            if others:
-                col.append(self.sect("Otras apps instaladas"))
-                for i in others:
-                    col.append(self.dim(i))
-            if not mine and not others:
-                col.append(self.dim("Todavía no instalaste apps de Flatpak."))
+            if not self.installed:
+                col.append(lbl("Todavía no instalaste apps de Flatpak.", "dim"))
+            for aid, (name, ver) in sorted(self.installed.items(), key=lambda kv: kv[1][0].lower()):
+                a = self.catalog.get(aid)
+                if not a:
+                    a = App()
+                    a.id, a.name, a.version = aid, name, ver
+                col.append(self.card(a, wide=True))
         else:
-            col.append(self.sect("Actualizaciones de apps"))
-            col.append(self.dim("Busca e instala las versiones nuevas de tus apps de Flatpak."))
-            btn = Gtk.Button(label="Actualizar todo", halign=Gtk.Align.START)
-            btn.add_css_class("inst")
-            btn.add_css_class("on")
-            btn.connect("clicked", lambda b: self.update_all(b))
-            col.append(btn)
+            col.append(self.updates_view())
         self.content.set_child(col)
 
     def banner(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.FILL)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.add_css_class("banner")
-        t = Gtk.Label(label="Jugá sin vueltas", xalign=0)
-        t.add_css_class("banner-title")
-        d = Gtk.Label(label="Tu biblioteca de juegos, con Proton para los de Windows compatibles.", xalign=0, wrap=True)
+        box.append(lbl("Jugá sin vueltas", "banner-title"))
+        box.append(lbl("Tu biblioteca de juegos, con Proton para los de Windows compatibles.", wrap=True))
         b = Gtk.Button(label="Ver Steam", halign=Gtk.Align.START, margin_top=6)
         b.add_css_class("white")
-        b.connect("clicked", lambda _b: self.rows[1].get_parent().select_row(self.rows[1]))
-        for w in (t, d, b):
-            box.append(w)
+        steam = self.catalog.get("com.valvesoftware.Steam")
+        b.set_sensitive(steam is not None)
+        b.connect("clicked", lambda _b: self.detail(steam))
+        box.append(b)
         return box
 
     def grid(self, apps):
         fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=1,
                          max_children_per_line=3, row_spacing=10, column_spacing=10)
-        for app in apps:
-            fb.append(self.card(app))
+        for a in apps:
+            fb.append(self.card(a))
         return fb
 
-    def card(self, app):
-        appid, name, desc, _cat, icon, color = app
+    def card(self, a, wide=False):
         box = Gtk.Box(spacing=12)
         box.add_css_class("card")
-        chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=46, height_request=46)
-        cls = "a" + appid.replace(".", "_").replace("-", "_")
-        chip.add_css_class(cls)
-        cp = Gtk.CssProvider()
-        cp.load_from_data((".%s { background: %s; border-radius: 13px; }" % (cls, color)).encode())
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        gl = Gtk.Label(label=GLYPH.get(_cat, GLYPH["juegos"]))
-        gl.add_css_class("lucide")
-        gl.set_hexpand(True)
-        gl.set_vexpand(True)
-        gl.set_xalign(0.5)
-        gl.set_yalign(0.5)
-        chip.append(gl)
-        box.append(chip)
+        box.append(icon_widget(a.icon, 46, ""))
         txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
-        n = Gtk.Label(label=name, xalign=0)
-        n.add_css_class("appname")
-        d = Gtk.Label(label=desc, xalign=0, wrap=True)
-        d.add_css_class("dim")
-        txt.append(n)
-        txt.append(d)
+        row = Gtk.Box(spacing=6)
+        row.append(lbl(a.name, "appname"))
+        if a.verified:
+            row.append(lbl("verificada", "badge-ok"))
+        txt.append(row)
+        sm = lbl(a.summary or a.id, "dim", wrap=True)
+        sm.set_lines(2)
+        sm.set_ellipsize(3)
+        txt.append(sm)
         box.append(txt)
         btn = Gtk.Button(valign=Gtk.Align.CENTER)
         btn.add_css_class("inst")
-        self.set_btn(btn, appid)
-        btn.connect("clicked", self.on_btn, appid)
-        self.buttons.setdefault(appid, []).append(btn)
+        self.buttons.setdefault(a.id, []).append(btn)
+        self.refresh_btn(btn, a.id)
+        btn.connect("clicked", self.on_btn, a.id)
         box.append(btn)
+        g = Gtk.GestureClick()
+        g.connect("released", lambda *_: self.detail(a))
+        txt.add_controller(g)
         return box
 
-    def set_btn(self, btn, appid):
-        if appid in self.busy:
-            btn.set_label("Instalando…")
+    def refresh_btn(self, btn, aid):
+        btn.remove_css_class("on")
+        if aid in self.busy:
+            btn.set_label(self.busy[aid][1])
             btn.set_sensitive(False)
             return
         btn.set_sensitive(True)
-        if appid in self.installed:
+        if aid in self.installed:
             btn.set_label("Abrir")
             btn.add_css_class("on")
         else:
             btn.set_label("Instalar")
-            btn.remove_css_class("on")
 
-    def refresh_btns(self, appid):
-        for b in self.buttons.get(appid, []):
-            self.set_btn(b, appid)
+    def refresh_all(self, aid):
+        for b in self.buttons.get(aid, []):
+            self.refresh_btn(b, aid)
+
+    # ---------- ficha ----------
+    def detail(self, a):
+        if a is None:
+            return
+        self.back.set_visible(True)
+        self.title.set_text(a.name)
+        col = self.column()
+        head = Gtk.Box(spacing=16)
+        head.append(icon_widget(a.icon, 72, ""))
+        t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True, spacing=3)
+        t.append(lbl(a.name, "ptitle"))
+        t.append(lbl(a.summary, "dim", wrap=True))
+        meta = Gtk.Box(spacing=8)
+        meta.append(lbl("verificada por su desarrollador" if a.verified else "no verificada", "badge-ok" if a.verified else "badge-warn"))
+        if a.version:
+            meta.append(lbl("versión " + a.version, "dim"))
+        if a.license:
+            meta.append(lbl(a.license, "dim"))
+        t.append(meta)
+        head.append(t)
+        box = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
+        btn = Gtk.Button()
+        btn.add_css_class("inst")
+        self.buttons.setdefault(a.id, []).append(btn)
+        self.refresh_btn(btn, a.id)
+        btn.connect("clicked", self.on_btn, a.id)
+        box.append(btn)
+        if a.id in self.installed:
+            rm = Gtk.Button(label="Desinstalar")
+            rm.add_css_class("inst")
+            rm.add_css_class("bad")
+            rm.connect("clicked", lambda _b: self.uninstall(a.id))
+            box.append(rm)
+        head.append(box)
+        col.append(head)
+        self.err = lbl("", "err", wrap=True)
+        col.append(self.err)
+        self.prog = Gtk.ProgressBar(visible=False)
+        col.append(self.prog)
+        if a.desc:
+            col.append(self.sect("Descripción"))
+            col.append(lbl(a.desc, wrap=True))
+        col.append(self.sect("Permisos"))
+        self.perm_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=1, max_children_per_line=3,
+                                    row_spacing=6, column_spacing=6)
+        col.append(self.perm_box)
+        self.perm_box.append(lbl("Consultando permisos…", "dim"))
+        col.append(self.sect("Tamaño"))
+        self.size_lbl = lbl("Consultando…", "dim")
+        col.append(self.size_lbl)
+        self.content.set_child(col)
+
+        def work():
+            code, out, err = run(["flatpak", "remote-info", "--show-permissions", "flathub", a.id], 40)
+            perms = parse_permissions(out) if code == 0 else None
+            code2, out2, _ = run(["flatpak", "remote-info", "flathub", a.id], 40)
+            size = ""
+            m = re.search(r"(?:Download|Descarga)[^:]*:\s*(.+)", out2)
+            m2 = re.search(r"(?:Installed|Instalado)[^:]*:\s*(.+)", out2)
+            if code2 == 0:
+                size = "Descarga: %s    Instalada: %s" % (m.group(1).strip() if m else "?", m2.group(1).strip() if m2 else "?")
+            GLib.idle_add(self.detail_loaded, a.id, perms, size, clear_error(err) if code != 0 else "")
+        threading.Thread(target=work, daemon=True).start()
+
+    def detail_loaded(self, aid, perms, size, err):
+        if self.title.get_text() != (self.catalog.get(aid).name if aid in self.catalog else self.title.get_text()):
+            return False
+        c = self.perm_box.get_first_child()
+        while c:
+            nxt = c.get_next_sibling()
+            self.perm_box.remove(c)
+            c = nxt
+        if perms is None:
+            self.perm_box.append(lbl("No se pudieron leer los permisos. " + err, "dim"))
+        elif not perms:
+            self.perm_box.append(lbl("No pide permisos especiales.", "dim"))
+        else:
+            for text, risk in perms:
+                w = lbl(("⚠ " if risk else "") + text)
+                w.add_css_class("perm")
+                if risk:
+                    w.add_css_class("risk")
+                self.perm_box.append(w)
+        self.size_lbl.set_text(size or "No disponible.")
+        return False
 
     # ---------- acciones ----------
-    def on_btn(self, _b, appid):
-        if appid in self.installed:
-            subprocess.Popen(["flatpak", "run", appid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    def on_btn(self, _b, aid):
+        if aid in self.installed:
+            subprocess.Popen(["flatpak", "run", aid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return
-        self.busy.add(appid)
-        self.refresh_btns(appid)
+        self.install(aid)
 
-        def done():
-            self.busy.discard(appid)
-            self.installed = installed_ids()
-            self.refresh_btns(appid)
-        self.spawn(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", appid], done)
+    def set_prog(self, v):
+        if hasattr(self, "prog") and self.prog.get_root():
+            self.prog.set_visible(True)
+            self.prog.set_fraction(v)
 
-    def update_all(self, btn):
-        btn.set_label("Actualizando…")
+    def install(self, aid):
+        self.busy[aid] = (None, "Instalando…")
+        self.refresh_all(aid)
+        if hasattr(self, "err"):
+            self.err.set_text("")
+
+        def done(ok, err):
+            self.busy.pop(aid, None)
+            self.installed = installed_apps()
+            self.refresh_all(aid)
+            if hasattr(self, "prog") and self.prog.get_root():
+                self.prog.set_visible(False)
+            if not ok and hasattr(self, "err") and self.err.get_root():
+                self.err.set_text("No se pudo instalar: " + err)
+            elif not ok:
+                self.set_notice("No se pudo instalar %s: %s" % (aid, err), None)
+        self.run_async(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", aid], done, self.set_prog)
+
+    def uninstall(self, aid):
+        self.busy[aid] = (None, "Quitando…")
+        self.refresh_all(aid)
+
+        def done(ok, err):
+            self.busy.pop(aid, None)
+            self.installed = installed_apps()
+            if ok:
+                self.show(self.cur)
+            else:
+                self.refresh_all(aid)
+                if self.err.get_root():
+                    self.err.set_text("No se pudo desinstalar: " + err)
+        self.run_async(["flatpak", "uninstall", "-y", "--noninteractive", aid], done)
+
+    def updates_view(self):
+        col = self.column()
+        col.append(self.sect("Actualizaciones de apps"))
+        info = lbl("Buscando actualizaciones…", "dim")
+        col.append(info)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        col.append(box)
+
+        def work():
+            ups = pending_updates()
+            GLib.idle_add(fill, ups)
+
+        def fill(ups):
+            if not ups:
+                info.set_text("Todas tus apps están al día.")
+                return False
+            info.set_text("%d actualización(es) disponible(s)." % len(ups))
+            allb = Gtk.Button(label="Actualizar todo", halign=Gtk.Align.START)
+            allb.add_css_class("inst")
+            allb.add_css_class("on")
+            allb.connect("clicked", lambda b: self.update(b, None, info))
+            box.append(allb)
+            for aid, name, ver in ups:
+                row = Gtk.Box(spacing=10)
+                row.add_css_class("card")
+                row.append(lbl(name + ("  →  " + ver if ver else ""), "appname"))
+                row.get_first_child().set_hexpand(True)
+                b = Gtk.Button(label="Actualizar")
+                b.add_css_class("inst")
+                b.connect("clicked", lambda bb, i=aid: self.update(bb, i, info))
+                row.append(b)
+                box.append(row)
+            return False
+        threading.Thread(target=work, daemon=True).start()
+        return col
+
+    def update(self, btn, aid, info):
         btn.set_sensitive(False)
+        btn.set_label("Actualizando…")
+        cmd = ["flatpak", "update", "--user", "-y", "--noninteractive"] + ([aid] if aid else [])
 
-        def done():
-            btn.set_label("Actualizar todo")
-            btn.set_sensitive(True)
-        self.spawn(["flatpak", "update", "-y", "--noninteractive"], done)
-
-    def spawn(self, cmd, cb):
-        try:
-            p = Gio.Subprocess.new(cmd, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
-        except GLib.Error:
-            GLib.idle_add(cb)
-            return
-        p.wait_async(None, lambda _p, _r: cb())
+        def done(ok, err):
+            if ok:
+                info.set_text("Actualización terminada.")
+                self.show("actualizaciones")
+            else:
+                btn.set_sensitive(True)
+                btn.set_label("Reintentar")
+                info.set_text("Falló la actualización: " + err)
+        self.run_async(cmd, done)
 
 
 if __name__ == "__main__":
