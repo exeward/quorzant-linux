@@ -302,6 +302,7 @@ def icon_widget(path, size, glyph):
             pass
     chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=size, height_request=size)
     chip.add_css_class("perm")
+    chip.set_hexpand(False)
     gl = Gtk.Label(label=glyph)
     gl.add_css_class("lucide")
     gl.set_hexpand(True)
@@ -346,6 +347,7 @@ class Store(Adw.Application):
             box = Gtk.Box(spacing=10)
             chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=26, height_request=26)
             chip.add_css_class("c_" + key)
+            chip.set_hexpand(False)
             cp = Gtk.CssProvider()
             cp.load_from_data((".c_%s { background: %s; border-radius: 8px; }" % (key, color)).encode())
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
