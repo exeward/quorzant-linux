@@ -11,7 +11,7 @@ Scope {
 
     readonly property string iconDir: "file:///usr/share/icons/Quorzant/scalable/apps/"
     readonly property var apps: [
-        { name: "Firefox",   icon: "web-browser.svg", real: "file:///usr/share/icons/hicolor/128x128/apps/firefox.png",             cmd: "firefox",           ids: ["firefox"] },
+        { name: "Firefox",   icon: "web-browser.svg", real: "file:///usr/lib64/firefox/browser/chrome/icons/default/default128.png",             cmd: "firefox",           ids: ["firefox"] },
         { name: "Terminal",  icon: "utilities-terminal.svg",      cmd: "/usr/libexec/quorzant-terminal", ids: ["kitty", "org.kde.konsole"] },
         { name: "Archivos",  icon: "system-file-manager.svg",     cmd: "dolphin",           ids: ["org.kde.dolphin"] },
         { name: "Tienda",    icon: "system-software-install.svg", cmd: "quorzant-store", ids: ["org.quorzant.Store"] },
