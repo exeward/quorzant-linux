@@ -16,15 +16,15 @@ Base: rama `hyprland` (diseño nuevo, etapas 1 a 4). No se tocó `main` ni la im
 
 ## 2. Tabla antes / después (VM, sesión recién iniciada, sin apps abiertas)
 
-| Medida | Antes | Después | Notas |
+| Medida | Antes (imagen estable `latest`) | Imagen nueva `v1-tienda-gaming` | Notas |
 |---|---|---|---|
-| Arranque total | 34,5 s (kernel 3,7 + initrd 2,3 + usuario 28,6) | PENDIENTE | Ver `docs/gaming/medir.sh` |
-| RAM usada | 1011 MB de 7905 MB | PENDIENTE | |
-| CPU en reposo (top) | 55 % libre justo tras iniciar sesión (ruidoso en VM) | PENDIENTE | |
-| Procesos | 228 | PENDIENTE | |
-| Servicios activos | 32 | PENDIENTE | |
-| Tamaño de `/usr` | 8743 MB (2023 paquetes) | no medible sin construir la imagen | Estimado: +14 MB instalados (gamescope 4,2 MB, mangohud 10 MB, steam-devices 16 KB) |
-| Servicios más lentos (blame) | appstream-cache-refresh 15,7 s, tuned 13,5 s, mandb-update 10,0 s, bootloader-update 9,4 s, ModemManager 7,7 s | PENDIENTE | |
+| Arranque total | 34,5 s (kernel 3,7 + initrd 2,3 + usuario 28,6) | 29,6 s (kernel 3,4 + initrd 2,5 + usuario 23,6) | Medido tras el primer arranque de la imagen nueva, con los 6 servicios deshabilitados. Un solo arranque: es ruido de VM, no conclusión fina. |
+| RAM usada | 1011 MB de 7905 MB | 1184 MB de 7905 MB | |
+| CPU en reposo (top) | 55 % libre justo tras iniciar sesión (ruidoso en VM) | 69,2 % libre (ruidoso) | |
+| Procesos | 228 | 204 | |
+| Servicios activos | 32 | 30 | |
+| Tamaño de `/usr` | 8743 MB (2023 paquetes) | 8854 MB (2055 paquetes) | +111 MB y +32 paquetes (mangohud, gamescope, steam-devices y dependencias). Descarga del cambio: 1,24 GiB (48 capas). |
+| Servicios más lentos (blame) | appstream-cache-refresh 15,7 s, tuned 13,5 s, mandb-update 10,0 s, bootloader-update 9,4 s, ModemManager 7,7 s | Los 6 servicios sobrantes ya no aparecen; lo más lento son unidades de dispositivo de disco (~10,3 s, esperan al disco virtual) | |
 
 **No se mide FPS.** En VM no es posible. Procedimiento para medirlo en hardware real: sección 6.
 
@@ -85,3 +85,21 @@ Medir FPS en hardware real (mismo juego, misma escena, 3 repeticiones cada vez):
 2. Registrar 60 s: `MANGOHUD_CONFIG=output_folder=$HOME/fps,log_duration=60,autostart_log=5 mangohud <juego>` (o la tecla de registro de MangoHud).
 3. Comparar el promedio y el 1 % bajo con Modo juego apagado y encendido, y con la imagen estable.
 4. Anotar CPU y RAM en reposo con `sh docs/gaming/medir.sh` antes de abrir el juego.
+
+## 7. Verificación en la imagen nueva (2026-12-05)
+Medido en la VM con la imagen `v1-tienda-gaming` arrancada (digest sha256:5a1df836...faa15). "Antes" es la imagen estable; la pasada intermedia con `d.sh` (servicios deshabilitados a mano sobre la imagen vieja) no se usa para comparar.
+
+| Verificación | Resultado |
+|---|---|
+| `bootc status` | Booted `ghcr.io/exeward/quorzant-linux:v1-tienda-gaming`; Rollback `:latest`. Verificado. |
+| MangoHud / Gamescope | Instalados y arrancan: `mangohud --version` v0.8.2, `gamescope` informa su versión. No se probaron con un juego. |
+| 6 servicios | Los 6 `disabled / inactive`. Verificado. |
+| Modo juego | `on`: perfil `performance`; `off`: vuelve a `balanced`. Verificado sin contraseña. El archivo de la regla polkit no se pudo listar como usuario (permiso denegado en el directorio), pero el cambio de perfil funcionó. |
+| Tienda | Abre desde `/usr/bin/quorzant-store` de la imagen y muestra el catálogo real (Steam, LibreOffice, VLC, Bitwarden, OBS, Heroic, Prism). Captura de la VM. |
+| Escalas 125 % y 150 % | **Sin probar de verdad**: las capturas salieron idénticas a 100 % (`hyprctl keyword monitor` no cambió la escala o la captura estaba vieja). |
+| Tienda con clic (ficha, instalar, abrir, desinstalar) | **Sin probar**: VirtualBox no inyecta mouse. Solo se probó la lógica por línea de comandos. |
+| Rollback (`bootc rollback` + reinicio) | **Sin probar** (hace falta contraseña y otro reinicio). |
+| Segundo reinicio para comparar arranque | Sin hacer; un solo arranque medido. |
+| Nota | En la VM el PATH tiene `~/.local/share/qz/...` (lazo de desarrollo) antes que `/usr/bin`. Las pruebas de la tienda usaron la ruta absoluta de la imagen. |
+
+**¿Lista para instalar en tu PC real? No todavía.** Arranca y los cambios de imagen funcionan, pero faltan: tienda con clic, escalas, rollback, medición con juego real y hardware real.
