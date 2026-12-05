@@ -300,6 +300,7 @@ bind(mod .. " + down",          run("/usr/libexec/quorzant-win center"))
 bind(mod .. " + Z",             run("/usr/libexec/quorzant-win menu"))
 bind(mod .. " + SHIFT + Z",     function() return hl.dsp.workspace.toggle_special("minimized") end)
 bind(mod .. " + J",             function() return hl.dsp.layout("togglesplit") end)
+bind(mod .. " + G",             run("/usr/libexec/quorzant-gamemode toggle"))
 
 -- Super+T: alterna modo Windows (flotantes) y mosaico
 local mosaico = false
@@ -334,8 +335,11 @@ bind("XF86MonBrightnessDown",run("/usr/libexec/quorzant-osd bri-down"),         
 safe("usuario", function()
     local home = os.getenv("HOME")
     if home then
-        local f = home .. "/.config/quorzant/user.lua"
-        local fh = io.open(f, "r")
-        if fh then fh:close(); dofile(f) end
+        -- ajustes propios y Modo juego (quorzant-gamemode crea y borra gamemode.lua)
+        for _, name in ipairs({ "user.lua", "gamemode.lua" }) do
+            local f = home .. "/.config/quorzant/" .. name
+            local fh = io.open(f, "r")
+            if fh then fh:close(); dofile(f) end
+        end
     end
 end)

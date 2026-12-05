@@ -1,0 +1,51 @@
+#!/bin/sh
+# Quorzant: Modo juego, reversible y sin permisos de administrador.
+#   quorzant-gamemode on | off | toggle | status
+# Activa: perfil de energia "rendimiento", sin desenfoque/sombras/animaciones en Hyprland y sin bloqueo por inactividad.
+# Desactiva: restaura el perfil de energia anterior, el aspecto y el bloqueo. No toca mitigaciones, firewall, SELinux ni actualizaciones.
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/quorzant"
+PREV="$STATE/gamemode.prev"
+LUA="$HOME/.config/quorzant/gamemode.lua"
+
+cur() { busctl --system get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null | cut -d'"' -f2; }
+setp() {
+    busctl --system set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s "$1" >/dev/null 2>&1 && return 0
+    case "$1" in performance) t=throughput-performance ;; power-saver) t=powersave ;; *) t=balanced ;; esac
+    tuned-adm profile "$t" >/dev/null 2>&1
+}
+say() { command -v notify-send >/dev/null 2>&1 && notify-send "Modo juego" "$1"; }
+state() { [ -e "$LUA" ] && echo on || echo off; }
+
+on() {
+    mkdir -p "$STATE" "$(dirname "$LUA")"
+    [ -e "$PREV" ] || { p=$(cur); echo "${p:-balanced}" > "$PREV"; }
+    setp performance
+    cat > "$LUA" <<'EOT'
+-- Modo juego (quorzant-gamemode): se borra al desactivarlo.
+hl.config({
+    decoration = { blur = { enabled = false }, shadow = { enabled = false } },
+    animations = { enabled = false },
+})
+EOT
+    pkill -x hypridle 2>/dev/null
+    hyprctl reload >/dev/null 2>&1
+    say "Activado: rendimiento máximo, sin efectos ni bloqueo automático."
+}
+
+off() {
+    if [ -e "$PREV" ]; then setp "$(cat "$PREV")"; rm -f "$PREV"; fi
+    rm -f "$LUA"
+    command -v hypridle >/dev/null 2>&1 && pgrep -x hypridle >/dev/null 2>&1 || {
+        command -v hypridle >/dev/null 2>&1 && (hypridle -c /usr/share/quorzant/hypr/hypridle.conf >/dev/null 2>&1 &)
+    }
+    hyprctl reload >/dev/null 2>&1
+    say "Desactivado: todo volvió a como estaba."
+}
+
+case "$1" in
+    on) on ;;
+    off) off ;;
+    toggle) if [ "$(state)" = on ]; then off; else on; fi ;;
+    status) state ;;
+    *) echo "uso: quorzant-gamemode on|off|toggle|status" >&2; exit 2 ;;
+esac

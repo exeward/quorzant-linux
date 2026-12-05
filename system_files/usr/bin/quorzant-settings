@@ -618,6 +618,13 @@ class Settings(Adw.Application):
 
     def p_gaming(self):
         page = Adw.PreferencesPage()
+        gm = Adw.PreferencesGroup(title="Modo juego",
+                                  description="Rendimiento máximo, sin efectos visuales ni bloqueo automático. Se revierte con este interruptor o con Super+G. No toca mitigaciones, firewall ni actualizaciones.")
+        sw = Adw.SwitchRow(title="Activar Modo juego")
+        sw.set_active(sh("/usr/libexec/quorzant-gamemode status").strip() == "on")
+        sw.connect("notify::active", lambda r, _p: spawn("/usr/libexec/quorzant-gamemode %s" % ("on" if r.get_active() else "off")))
+        gm.add(sw)
+        page.add(gm)
         g = Adw.PreferencesGroup(title="Requisitos de Easy Anti-Cheat v2",
                                  description="Fortnite en Linux exige Secure Boot activado con una clave que Epic reconozca.")
         sb = secure_boot()

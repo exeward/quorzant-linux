@@ -60,6 +60,19 @@ dnf5 install -y network-manager-applet blueman udiskie cliphist swappy wf-record
 # (perfiles de energia: ya lo da tuned-ppd, que trae la imagen)
 systemctl enable cups.socket || true
 
+### Gaming: MangoHud (HUD de FPS/uso), Gamescope (micro-compositor para juegos) y reglas udev de mandos (steam-devices).
+# GameMode ya viene en la imagen base. Steam NO se instala: lo instala el usuario desde la Tienda (Flatpak).
+dnf5 install -y mangohud gamescope steam-devices
+
+### Servicios sobrantes en un PC de escritorio (todos reversibles con 'systemctl enable --now'):
+#  - ModemManager: solo para modems moviles 3G/4G/5G; tarda ~8 s en arrancar y no se usa.
+#  - avahi-daemon: anuncia el equipo en la red local (mDNS); filtra el nombre del equipo y no se usa (alineado con Escudos de privacidad).
+#  - mdmonitor: vigila RAID por software (md); un PC de escritorio normal no lo tiene.
+#  - fedora-atomic-desktop-appstream-cache-refresh: solo lo necesita Discover; la Tienda Quorzant usa el catalogo de Flathub.
+#  - fedora-atomic-desktop-mandb-update: reindexa las paginas man tras cada actualizacion (puramente cosmetico).
+# NO se tocan: firewalld, SELinux, auditd, updates (bootc/bootupd), sssd, tuned, mitigaciones de CPU.
+systemctl disable ModemManager.service avahi-daemon.service avahi-daemon.socket mdmonitor.service     fedora-atomic-desktop-appstream-cache-refresh.service fedora-atomic-desktop-mandb-update.service || true
+
 ### Fuera lo que sobra (todo con || true: si un paquete no esta, no rompe el build)
 dnf5 remove -y abrt abrt-desktop abrt-cli abrt-addon-ccpp abrt-addon-kerneloops abrt-addon-vmcore abrt-addon-xorg \
     kdeconnectd khelpcenter kmousetool kmouth kmag krfb plasma-welcome 2>/dev/null || true
@@ -100,7 +113,7 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-recent /usr/libexec/quorzant-net /usr/libexec/quorzant-osd /usr/libexec/quorzant-island /usr/libexec/quorzant-switch /usr/libexec/quorzant-controlcenter /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-lock /usr/libexec/quorzant-lockconf /usr/libexec/quorzant-lockstatus /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks /usr/bin/quorzant-store
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-gamemode /usr/libexec/quorzant-recent /usr/libexec/quorzant-net /usr/libexec/quorzant-osd /usr/libexec/quorzant-island /usr/libexec/quorzant-switch /usr/libexec/quorzant-controlcenter /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-lock /usr/libexec/quorzant-lockconf /usr/libexec/quorzant-lockstatus /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks /usr/bin/quorzant-store
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
