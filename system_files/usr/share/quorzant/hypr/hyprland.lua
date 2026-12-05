@@ -224,6 +224,7 @@ end)
 
 -- Apps propias (Libadwaita): tamano comodo (ocultan sus botones para no duplicar los de hyprbars)
 safe("apps propias", function()
+    hl.window_rule({ name = "qz-opaque-apps", match = { class = "^org[.]quorzant[.]" }, opaque = true })
     hl.window_rule({ name = "qz-apps-size", match = { class = "^org[.]quorzant[.]" }, size = "940 640" })
 end)
 

@@ -20,13 +20,19 @@ tooltip label { color: @texto; padding: 4px; }
 #workspaces button:hover { background: @hover; color: @texto; }
 #workspaces button.active { background: @acento; color: #ffffff; padding: 0 18px; font-weight: 700; }
 #workspaces button.urgent { background: @alerta; color: #0e0f12; }
-#window { color: @tenue; margin-left: 10px; }
+#window { color: @texto; margin-left: 10px; font-weight: 600; }
 
 #clock { font-weight: 700; background: #000000; border-radius: 12px; padding: 0 18px; margin: 5px 3px; }
 
-#tray, #cpu, #memory, #pulseaudio, #network, #battery, #custom-noti, #custom-power {
+#network, #battery, #custom-noti, #custom-power {
   background: @capa; border-radius: 9px; padding: 0 10px; margin: 6px 2px; transition: background 200ms ease; }
 #cpu, #memory, #pulseaudio, #network, #battery { font-family: "JetBrains Mono", monospace; font-size: 11px; }
 #cpu:hover, #memory:hover, #pulseaudio:hover, #network:hover, #custom-noti:hover { background: @hover; }
 #battery.warning { color: #ffc857; }
 #battery.critical, #network.disconnected, #custom-power:hover { color: @alerta; }
+
+/* Pastilla del sistema: CPU, RAM y volumen en un solo bloque */
+#sys { background: @capa; border: 1px solid @borde; border-radius: 10px; margin: 6px 2px; padding: 0 2px; }
+#sys #cpu, #sys #memory, #sys #pulseaudio { background: transparent; border-radius: 0; margin: 0; padding: 0 10px; }
+#sys #memory, #sys #pulseaudio { border-left: 1px solid rgba(157,107,255,0.28); }
+#sys #cpu:hover, #sys #memory:hover, #sys #pulseaudio:hover { background: @hover; }

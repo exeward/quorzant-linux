@@ -48,6 +48,15 @@ window, .background { font-family: "Plus Jakarta Sans"; }
 .bad { color: #f87171; }
 .banner-ph { background-image: linear-gradient(120deg, #3b2a78, #9d6bff 60%, #c2a3ff); }
 .profile-name { font-size: 26px; font-weight: 800; }
+window.background { background-image: linear-gradient(160deg, #1d1136 0%, #150b27 55%, #0f0820 100%); }
+list.boxed-list, .card {
+  background-image: linear-gradient(135deg, rgba(124,58,237,0.22), rgba(34,211,238,0.06) 55%, rgba(217,70,239,0.15));
+  background-color: rgba(23,13,42,0.55);
+  border: 1px solid rgba(103,232,249,0.38); border-radius: 18px;
+  box-shadow: 0 0 18px rgba(217,70,239,0.14), inset 0 1px 0 rgba(255,255,255,0.10); }
+list.boxed-list > row { background: transparent; }
+list.boxed-list > row:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.07); }
+.sys-title { font-size: 20px; font-weight: 800; }
 """
 
 CFG = os.path.expanduser("~/.config/quorzant")
@@ -442,14 +451,17 @@ class Settings(Adw.Application):
     def p_sistema_view(self):
         page = Adw.PreferencesPage()
         g0 = Adw.PreferencesGroup()
-        logo = logo_pic(96)
-        title = Gtk.Label(label="Quorzant Linux")
-        title.add_css_class("title-2")
-        tag = Gtk.Label(label="Rendimiento · Privacidad · Libertad")
+        logo = logo_pic(44)
+        title = Gtk.Label(label="Quorzant Linux", halign=Gtk.Align.START)
+        title.add_css_class("sys-title")
+        tag = Gtk.Label(label="Rendimiento · Privacidad · Libertad", halign=Gtk.Align.START)
         tag.add_css_class("dim")
-        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, margin_bottom=8)
-        for w in (logo, title, tag):
-            hb.append(w)
+        txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+        txt.append(title)
+        txt.append(tag)
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14, halign=Gtk.Align.START, margin_bottom=8)
+        hb.append(logo)
+        hb.append(txt)
         g0.add(hb)
         page.add(g0)
         g = Adw.PreferencesGroup()
