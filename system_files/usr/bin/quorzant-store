@@ -98,7 +98,7 @@ def fmt_size(n):
 
 def run(cmd, timeout=40):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         return r.returncode, r.stdout, r.stderr
     except Exception as e:  # noqa: BLE001
         return 1, "", str(e)
@@ -138,6 +138,17 @@ def appstream_dir():
     return None
 
 
+def find_icon(d, fname):
+    """Ruta real del icono en cache (64, 128 o 48 px); vacio si no existe."""
+    if not fname:
+        return ""
+    for sz in ("64x64", "128x128", "48x48"):
+        p = os.path.join(d, "icons", sz, fname)
+        if os.path.exists(p):
+            return p
+    return ""
+
+
 def load_catalog():
     """Lee el AppStream de Flathub. Devuelve {id: App}; vacio si todavia no hay catalogo."""
     d = appstream_dir()
@@ -151,6 +162,7 @@ def load_catalog():
                     continue
                 if el.get("type") in ("desktop-application", "desktop"):
                     a = App()
+                    bid = ""
                     cid = (el.findtext("id") or "").strip()
                     a.id = cid[:-8] if cid.endswith(".desktop") else cid
                     for ch in el:
@@ -159,12 +171,14 @@ def load_catalog():
                             a.name = (ch.text or "").strip()
                         elif ch.tag == "summary" and not lang:
                             a.summary = (ch.text or "").strip()
+                        elif ch.tag == "bundle" and (ch.text or "").startswith("app/"):
+                            bid = ch.text.split("/")[1]
                         elif ch.tag == "project_license":
                             a.license = (ch.text or "").strip()
                         elif ch.tag == "categories":
                             a.cats = {c.text for c in ch if c.text}
                         elif ch.tag == "icon" and ch.get("type") == "cached" and not a.icon:
-                            a.icon = os.path.join(d, "icons", "%sx%s" % (ch.get("width", "64"), ch.get("width", "64")), ch.text or "")
+                            a.icon = ch.text or ""
                         elif ch.tag == "releases":
                             r = next(iter(ch), None)
                             a.version = r.get("version", "") if r is not None else ""
@@ -174,12 +188,24 @@ def load_catalog():
                             for v in ch:
                                 if v.get("key") == "flathub::verification::verified" and (v.text or "").strip() == "true":
                                     a.verified = True
+                    if bid:
+                        a.id = bid  # el id de Flatpak real (el de AppStream a veces difiere en mayusculas o lleva .desktop)
                     if a.id and a.name:
+                        a.icon = find_icon(d, a.icon)
                         apps[a.id] = a
                 el.clear()
     except (OSError, ET.ParseError, EOFError):
         return {}
     return apps
+
+
+def remote_scope():
+    """--system o --user segun donde este el remoto flathub (si esta en ambos, usa system: ahi esta el catalogo)."""
+    code, out, _ = run(["flatpak", "remotes", "--columns=name,options"], 10)
+    lines = [ln for ln in out.splitlines() if ln.split() and ln.split()[0] == "flathub"]
+    if any("system" in ln for ln in lines):
+        return "--system"
+    return "--user"
 
 
 def has_flathub():
@@ -239,7 +265,7 @@ FS_LABELS = {
 
 
 def parse_permissions(text):
-    """Convierte la salida de `flatpak remote-info --show-permissions` en una lista (texto, riesgoso)."""
+    """Convierte la salida de `flatpak remote-info --show-metadata` en una lista (texto, riesgoso)."""
     ctx, section = {}, ""
     for ln in text.splitlines():
         ln = ln.strip()
@@ -424,7 +450,7 @@ class Store(Adw.Application):
         """Ejecuta un comando; llama done(ok, mensaje_de_error) y progress(0..1) si se pueden leer porcentajes."""
         def work():
             try:
-                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=0)
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, bufsize=0)
             except OSError as e:
                 GLib.idle_add(done, False, str(e))
                 return
@@ -636,9 +662,9 @@ class Store(Adw.Application):
         self.content.set_child(col)
 
         def work():
-            code, out, err = run(["flatpak", "remote-info", "--show-permissions", "flathub", a.id], 40)
+            code, out, err = run(["flatpak", "remote-info", remote_scope(), "--show-metadata", "flathub", a.id], 40)
             perms = parse_permissions(out) if code == 0 else None
-            code2, out2, _ = run(["flatpak", "remote-info", "flathub", a.id], 40)
+            code2, out2, _ = run(["flatpak", "remote-info", remote_scope(), "flathub", a.id], 40)
             size = ""
             m = re.search(r"(?:Download|Descarga)[^:]*:\s*(.+)", out2)
             m2 = re.search(r"(?:Installed|Instalado)[^:]*:\s*(.+)", out2)
@@ -697,7 +723,13 @@ class Store(Adw.Application):
                 self.err.set_text("No se pudo instalar: " + err)
             elif not ok:
                 self.set_notice("No se pudo instalar %s: %s" % (aid, err), None)
-        self.run_async(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", aid], done, self.set_prog)
+        # la instalacion es por usuario: hace falta el remoto 'flathub' en la instalacion del usuario (se agrega sin permisos)
+        def go(ok, err):
+            if not ok:
+                done(False, err)
+                return
+            self.run_async(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", aid], done, self.set_prog)
+        self.run_async(["flatpak", "remote-add", "--if-not-exists", "--user", "flathub", FLATHUB_URL], go)
 
     def uninstall(self, aid):
         self.busy[aid] = (None, "Quitando…")

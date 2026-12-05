@@ -1,0 +1,10 @@
+// Quorzant: permite al usuario de la sesion local activa cambiar el perfil de energia (Modo juego) sin contrasena.
+// Solo cubre cambiar/mantener el perfil; no concede nada mas.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "net.hadess.PowerProfiles.switch-profile" ||
+         action.id == "net.hadess.PowerProfiles.hold-profile" ||
+         action.id == "net.hadess.PowerProfiles.release-profile") &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

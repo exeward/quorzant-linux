@@ -7,11 +7,11 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/quorzant"
 PREV="$STATE/gamemode.prev"
 LUA="$HOME/.config/quorzant/gamemode.lua"
 
-cur() { busctl --system get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null | cut -d'"' -f2; }
+cur() { timeout 5 busctl --system get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null | cut -d'"' -f2; }
 setp() {
-    busctl --system set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s "$1" >/dev/null 2>&1 && return 0
+    timeout 15 busctl --system set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s "$1" >/dev/null 2>&1 && return 0
     case "$1" in performance) t=throughput-performance ;; power-saver) t=powersave ;; *) t=balanced ;; esac
-    tuned-adm profile "$t" >/dev/null 2>&1
+    timeout 15 tuned-adm profile "$t" >/dev/null 2>&1
 }
 say() { command -v notify-send >/dev/null 2>&1 && notify-send "Modo juego" "$1"; }
 state() { [ -e "$LUA" ] && echo on || echo off; }
@@ -19,7 +19,8 @@ state() { [ -e "$LUA" ] && echo on || echo off; }
 on() {
     mkdir -p "$STATE" "$(dirname "$LUA")"
     [ -e "$PREV" ] || { p=$(cur); echo "${p:-balanced}" > "$PREV"; }
-    setp performance
+    PROF="rendimiento máximo"
+    setp performance || PROF="sin cambiar el perfil de energía (falta permiso)"
     cat > "$LUA" <<'EOT'
 -- Modo juego (quorzant-gamemode): se borra al desactivarlo.
 hl.config({
@@ -29,7 +30,7 @@ hl.config({
 EOT
     pkill -x hypridle 2>/dev/null
     hyprctl reload >/dev/null 2>&1
-    say "Activado: rendimiento máximo, sin efectos ni bloqueo automático."
+    say "Activado: $PROF, sin efectos ni bloqueo automático."
 }
 
 off() {
