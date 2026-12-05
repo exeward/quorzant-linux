@@ -2,7 +2,7 @@
 Name=Quorzant
 Comment=Iconos de Quorzant Linux
 Inherits=Papirus-Dark,hicolor
-Directories=scalable/apps,scalable/places,scalable/mimetypes
+Directories=scalable/apps,scalable/places,scalable/mimetypes,scalable/status,scalable/devices
 
 [scalable/apps]
 Size=64
@@ -24,3 +24,17 @@ MinSize=16
 MaxSize=512
 Type=Scalable
 Context=MimeTypes
+
+[scalable/status]
+Size=16
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Status
+
+[scalable/devices]
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Devices

@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="terminalb" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#4a3a72"/><stop offset="1" stop-color="#0d0719"/></linearGradient><linearGradient id="terminals" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#terminalb)"/><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#terminals)"/><rect x="2.6" y="2.6" width="58.8" height="58.8" rx="15.4" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/><rect x="10" y="13" width="44" height="38" rx="8" fill="#0a0613" stroke="#b58cff" stroke-opacity=".5"/><circle cx="17" cy="20" r="1.8" fill="#b58cff"/><circle cx="23" cy="20" r="1.8" fill="#fff" fill-opacity=".35"/><path d="m18 29 8 6.5-8 6.5" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M31 43h14" stroke="#b58cff" stroke-width="4" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181029"/><stop offset="1" stop-color="#06040c"/></linearGradient>
+<radialGradient id="core" cx="128" cy="128" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7c3aed" stop-opacity=".6"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+<linearGradient id="b1" x1="128" y1="128" x2="222" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+<linearGradient id="b2" x1="128" y1="128" x2="34" y2="244" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f5d0fe"/><stop offset="1" stop-color="#d946ef" stop-opacity="0"/></linearGradient>
+<linearGradient id="sym" x1="70" y1="70" x2="186" y2="186" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0fbff"/><stop offset=".5" stop-color="#c4b5fd"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9" stop-opacity=".9"/><stop offset=".5" stop-color="#8b5cf6" stop-opacity=".25"/><stop offset="1" stop-color="#e879f9" stop-opacity=".9"/></linearGradient>
+<clipPath id="sq"><rect x="8" y="8" width="240" height="240" rx="60"/></clipPath>
+</defs>
+<g clip-path="url(#sq)">
+<rect width="256" height="256" fill="url(#bg)"/>
+<circle cx="128" cy="128" r="100" fill="url(#core)"/>
+<g fill="none" stroke="#a78bfa"><circle cx="128" cy="128" r="84" stroke-width="2.5" stroke-opacity=".32"/><circle cx="128" cy="128" r="108" stroke-width="2" stroke-opacity=".18"/><circle cx="128" cy="128" r="134" stroke-width="2" stroke-opacity=".1"/></g>
+<path d="M128 128 L204 -4 L232 14 Z" fill="url(#b1)"/>
+<path d="M128 128 L52 260 L24 242 Z" fill="url(#b2)"/>
+</g>
+<rect x="9.5" y="9.5" width="237" height="237" rx="58.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+<path d="M70 86 L116 128 L70 170" fill="none" stroke="url(#sym)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/><rect x="128" y="160" width="62" height="20" rx="10" fill="url(#sym)"/>
+</svg>

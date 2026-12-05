@@ -103,3 +103,10 @@ Medido en la VM con la imagen `v1-tienda-gaming` arrancada (digest sha256:5a1df8
 | Nota | En la VM el PATH tiene `~/.local/share/qz/...` (lazo de desarrollo) antes que `/usr/bin`. Las pruebas de la tienda usaron la ruta absoluta de la imagen. |
 
 **¿Lista para instalar en tu PC real? No todavía.** Arranca y los cambios de imagen funcionan, pero faltan: tienda con clic, escalas, rollback, medición con juego real y hardware real.
+
+## 8. Iconos nuevos y logo púlsar (2026-12-05)
+Fuente: `quorzant-todo.zip` del usuario (SVG propios; PNG del púlsar en `logo/`, el `.ico` no se usa).
+- **Tema `Quorzant`:** se copiaron los 59 archivos del zip con sus nombres `quorzant-*` (apps, ajustes en `scalable/apps`; carpetas en `scalable/places`; symbolic en `scalable/status`, nuevo, y `scalable/devices`). Además se sobrescribieron los nombres estándar que ya usan el dock, el menú y los gestores de archivos (terminal, archivos, monitor, ajustes, tienda, calculadora, capturas, editor, imágenes, carpetas, inicio, papelera, descargas, documentos, fotos, vídeos, música, disco). Firefox (`web-browser.svg`) no se tocó.
+- **Dock por defecto:** Firefox, Terminal, Archivos, Tienda, Ajustes. Sin Steam ni juegos. Verificado en la VM (captura): 5 apps con los iconos nuevos. Los rayos diagonales son parte del diseño de los iconos.
+- **Logo:** el púlsar se instaló en `hicolor` (16, 24, 32, 48, 64, 128, 256, 1024 px, nombre `quorzant-pulsar`) y en `/usr/share/quorzant/logo/quorzant-pulsar.png`; el botón de inicio del dock lo usa. Verificado en la VM. `quorzant-logo` (la Q) sigue como logo del sistema (os-release).
+- **Sin hacer / sin probar:** los symbolic quedaron en el tema pero la isla y la barra siguen con sus iconos Lucide (un SVG con `currentColor` cargado desde QML saldría negro); los iconos de `ajustes/` no se enlazaron a la app Ajustes; no se revisó el aspecto a 125 % y 150 % (la prueba de escala no es fiable en la VM, ver sección 7); el icono del Monitor, Música y Notas ya no están en el dock.

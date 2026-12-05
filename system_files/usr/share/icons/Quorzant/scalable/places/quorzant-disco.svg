@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181029"/><stop offset="1" stop-color="#06040c"/></linearGradient>
+<radialGradient id="core" cx="128" cy="128" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7c3aed" stop-opacity=".6"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+<linearGradient id="b1" x1="128" y1="128" x2="222" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a5f3fc"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+<linearGradient id="b2" x1="128" y1="128" x2="34" y2="244" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f5d0fe"/><stop offset="1" stop-color="#d946ef" stop-opacity="0"/></linearGradient>
+<linearGradient id="sym" x1="70" y1="70" x2="186" y2="186" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0fbff"/><stop offset=".5" stop-color="#c4b5fd"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9" stop-opacity=".9"/><stop offset=".5" stop-color="#8b5cf6" stop-opacity=".25"/><stop offset="1" stop-color="#e879f9" stop-opacity=".9"/></linearGradient>
+<clipPath id="sq"><rect x="8" y="8" width="240" height="240" rx="60"/></clipPath>
+</defs>
+<g clip-path="url(#sq)">
+<rect width="256" height="256" fill="url(#bg)"/>
+<circle cx="128" cy="128" r="100" fill="url(#core)"/>
+<g fill="none" stroke="#a78bfa"><circle cx="128" cy="128" r="84" stroke-width="2.5" stroke-opacity=".32"/><circle cx="128" cy="128" r="108" stroke-width="2" stroke-opacity=".18"/><circle cx="128" cy="128" r="134" stroke-width="2" stroke-opacity=".1"/></g>
+<path d="M128 128 L204 -4 L232 14 Z" fill="url(#b1)"/>
+<path d="M128 128 L52 260 L24 242 Z" fill="url(#b2)"/>
+</g>
+<rect x="9.5" y="9.5" width="237" height="237" rx="58.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+<rect x="60" y="78" width="136" height="100" rx="20" fill="url(#sym)"/><rect x="76" y="142" width="104" height="10" rx="5" fill="#150c28"/><circle cx="166" cy="114" r="10" fill="#150c28"/>
+</svg>

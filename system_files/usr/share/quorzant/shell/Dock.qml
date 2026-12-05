@@ -11,13 +11,11 @@ Scope {
 
     readonly property string iconDir: "file:///usr/share/icons/Quorzant/scalable/apps/"
     readonly property var apps: [
-        { name: "Navegador", icon: "web-browser.svg",             cmd: "firefox",           ids: ["firefox"] },
-        { name: "Archivos",  icon: "system-file-manager.svg",     cmd: "dolphin",           ids: ["org.kde.dolphin"] },
+        { name: "Firefox",   icon: "web-browser.svg",             cmd: "firefox",           ids: ["firefox"] },
         { name: "Terminal",  icon: "utilities-terminal.svg",      cmd: "/usr/libexec/quorzant-terminal", ids: ["kitty", "org.kde.konsole"] },
-        { name: "Monitor",   icon: "utilities-system-monitor.svg", cmd: "quorzant-tasks",   ids: ["org.quorzant.Tasks"] },
-        { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "quorzant-settings", ids: ["org.quorzant.Settings"] },
-        { name: "Musica",    icon: "multimedia-audio-player.svg", cmd: "sh -c 'command -v elisa >/dev/null && exec elisa || exec quorzant-control'", ids: ["org.kde.elisa"] },
-        { name: "Tienda",    icon: "system-software-install.svg", cmd: "quorzant-store", ids: ["org.quorzant.Store"] }
+        { name: "Archivos",  icon: "system-file-manager.svg",     cmd: "dolphin",           ids: ["org.kde.dolphin"] },
+        { name: "Tienda",    icon: "system-software-install.svg", cmd: "quorzant-store", ids: ["org.quorzant.Store"] },
+        { name: "Ajustes",   icon: "preferences-system.svg",      cmd: "quorzant-settings", ids: ["org.quorzant.Settings"] }
     ]
 
     // Devuelve la ventana abierta de una app (o null)
@@ -77,7 +75,7 @@ Scope {
                 }
                 Image {
                     anchors.centerIn: parent
-                    source: "file:///usr/share/quorzant/logo/quorzant-logo.png"
+                    source: "file:///usr/share/quorzant/logo/quorzant-pulsar.png"
                     sourceSize.width: 96
                     sourceSize.height: 96
                     width: 36
