@@ -429,11 +429,14 @@ class Settings(Adw.Application):
         self.side = side
 
         body = Gtk.Box()
-        body.append(side)
+        sidescroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, propagate_natural_width=True)
+        sidescroll.set_child(side)
+        body.append(sidescroll)
         body.append(self.stack)
         view = Adw.ToolbarView()
         view.set_content(body)
         win = Adw.ApplicationWindow(application=self, title="Configuración", default_width=1000, default_height=700)
+        self.win = win
         win.set_content(view)
         self.loading = False
         side.select_row(self.rows["sistema"])
@@ -567,15 +570,20 @@ class Settings(Adw.Application):
         s = self.scales[row.get_selected()]
         # Hyprland 0.57 (config Lua) ya no acepta "hyprctl keyword monitor": se guarda en user.lua y se recarga.
         mode = "preferred"
+        fit = ""
         try:
             m = json.loads(sh("hyprctl monitors -j"))[0]
             mode = "%dx%d@%.2f" % (m["width"], m["height"], m["refreshRate"])
+            # tamano que cabe en la pantalla logica con la nueva escala (px logicos)
+            lw, lh = m["width"] / float(s), m["height"] / float(s)
+            fit = "hyprctl dispatch 'hl.dsp.window.resize({ x = %d, y = %d, exact = true })'; " % (min(1100, int(lw * 0.85)), min(700, int(lh * 0.74)))
         except (ValueError, IndexError, KeyError):
             pass
         os.makedirs(CFG, exist_ok=True)
         with open(os.path.join(CFG, "user.lua"), "w") as f:
-            f.write('hl.monitor({ output = "", mode = "%s", position = "auto", scale = %s })\n' % (mode, s))
-        spawn("hyprctl reload")
+            f.write('hl.monitor({ output = "", mode = "%s", position = "auto", scale = %s })' % (mode, s) + chr(10))
+        # tras recargar, la ventana conserva su tamano y posicion fisicos: se ajusta y se vuelve a centrar
+        spawn("hyprctl reload; sleep 2; " + fit + "sleep 1; hyprctl dispatch 'hl.dsp.window.center()'")
 
     def p_dispositivos(self):
         page = Adw.PreferencesPage()
