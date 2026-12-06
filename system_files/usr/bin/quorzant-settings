@@ -59,6 +59,9 @@ list.boxed-list > row:not(:last-child) { border-bottom: 1px solid rgba(255,255,2
 .sys-title { font-size: 20px; font-weight: 800; }
 """
 
+ZIP_ICONS = {"sistema": "acerca-de", "personalizacion": "apariencia", "pantalla": "pantalla", "sonido": "volumen",
+             "teclado": "teclado-mouse", "red": "wifi", "cuentas": "usuarios", "gaming": "modo-juego", "seguridad": "actualizaciones"}
+
 CFG = os.path.expanduser("~/.config/quorzant")
 PROFILE = os.path.join(CFG, "profile.json")
 NM_FILE = "/etc/NetworkManager/conf.d/90-quorzant-mac.conf"
@@ -389,6 +392,18 @@ class Settings(Adw.Application):
         for key, title, icon, color, _b, _kw in self.sections:
             row = Gtk.ListBoxRow()
             box = Gtk.Box(spacing=10)
+            zi = ZIP_ICONS.get(key)
+            zpath = "/usr/share/icons/Quorzant/scalable/apps/quorzant-ajustes-%s.svg" % zi if zi else ""
+            if zpath and os.path.exists(zpath):
+                img = Gtk.Image.new_from_file(zpath)
+                img.set_pixel_size(28)
+                box.append(img)
+                box.append(Gtk.Label(label=title, xalign=0))
+                row.set_child(box)
+                row._key = key
+                side.append(row)
+                self.rows[key] = row
+                continue
             chip = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=26, height_request=26)
             chip.add_css_class("chip")
             chip.set_hexpand(False)
@@ -550,9 +565,17 @@ class Settings(Adw.Application):
         if self.loading:
             return
         s = self.scales[row.get_selected()]
-        spawn("hyprctl keyword monitor ',preferred,auto,%s'; mkdir -p \"$HOME/.config/quorzant\"; "
-              "printf 'hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = %s })\\n' "
-              "> \"$HOME/.config/quorzant/user.lua\"" % (s, s))
+        # Hyprland 0.57 (config Lua) ya no acepta "hyprctl keyword monitor": se guarda en user.lua y se recarga.
+        mode = "preferred"
+        try:
+            m = json.loads(sh("hyprctl monitors -j"))[0]
+            mode = "%dx%d@%.2f" % (m["width"], m["height"], m["refreshRate"])
+        except (ValueError, IndexError, KeyError):
+            pass
+        os.makedirs(CFG, exist_ok=True)
+        with open(os.path.join(CFG, "user.lua"), "w") as f:
+            f.write('hl.monitor({ output = "", mode = "%s", position = "auto", scale = %s })\n' % (mode, s))
+        spawn("hyprctl reload")
 
     def p_dispositivos(self):
         page = Adw.PreferencesPage()
