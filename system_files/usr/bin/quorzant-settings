@@ -60,7 +60,8 @@ list.boxed-list > row:not(:last-child) { border-bottom: 1px solid rgba(255,255,2
 """
 
 ZIP_ICONS = {"sistema": "acerca-de", "personalizacion": "apariencia", "pantalla": "pantalla", "sonido": "volumen",
-             "teclado": "teclado-mouse", "red": "wifi", "cuentas": "usuarios", "gaming": "modo-juego", "seguridad": "actualizaciones"}
+             "teclado": "teclado-mouse", "red": "wifi", "cuentas": "usuarios", "gaming": "modo-juego", "seguridad": "actualizaciones",
+             "barra": "barra-dock", "ventanas": "ventanas", "privacidad": "privacidad", "apps": "aplicaciones"}
 
 CFG = os.path.expanduser("~/.config/quorzant")
 PROFILE = os.path.join(CFG, "profile.json")

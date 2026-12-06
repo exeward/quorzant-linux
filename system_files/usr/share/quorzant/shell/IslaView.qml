@@ -103,7 +103,7 @@ Item {
             anchors.fill: parent; opacity: root.mode === "min" ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 250 } }
             Image {
                 id: disc; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 23; height: 23
-                source: root.iconDir + "disco.png"; smooth: true; mipmap: true
+                source: root.iconDir + "pulsar-core.svg"; sourceSize: Qt.size(46, 46); smooth: true; mipmap: true
                 RotationAnimator on rotation { from: 0; to: 360; duration: 7000; loops: Animation.Infinite; running: true; paused: !root.playing }
             }
             Text {

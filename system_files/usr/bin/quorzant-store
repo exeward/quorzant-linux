@@ -13,6 +13,7 @@ Catalogo: AppStream de Flathub (buscar, categorias, ficha, permisos, verificada)
 desinstalar y abrir, con progreso y errores claros. No trae apps de ejemplo: todo sale del catalogo o de `flatpak`.
 Instala por usuario (--user), sin permisos de administrador."""
 import gzip
+import json
 import os
 import re
 import subprocess
@@ -40,6 +41,7 @@ CSS = b"""
 @define-color view_bg_color transparent;
 @define-color window_fg_color #f2f3f5;
 window, .background { font-family: "Plus Jakarta Sans"; }
+window.background { background-image: linear-gradient(160deg, #1d1136 0%, #150b27 55%, #0f0820 100%); }
 .lucide { font-family: "lucide"; padding: 0; margin: 0; font-size: 15px; color: white; }
 .side { background: rgba(0,0,0,0.18); padding: 8px; border-right: 1px solid rgba(157,107,255,0.18); }
 .side row { border-radius: 12px; padding: 6px 10px; margin: 1px 0; }
@@ -149,11 +151,8 @@ def find_icon(d, fname):
     return ""
 
 
-def load_catalog():
-    """Lee el AppStream de Flathub. Devuelve {id: App}; vacio si todavia no hay catalogo."""
-    d = appstream_dir()
-    if not d:
-        return {}
+def _parse_catalog(d):
+    """Lee el AppStream de Flathub (lento: ~1 s). Devuelve {id: App}."""
     apps = {}
     try:
         with gzip.open(os.path.join(d, "appstream.xml.gz"), "rb") as fh:
@@ -203,6 +202,50 @@ def load_catalog():
                 el.clear()
     except (OSError, ET.ParseError, EOFError):
         return {}
+    return apps
+
+
+def _cache_file():
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "quorzant", "store-catalog.json")
+
+
+def load_catalog():
+    """Catalogo de Flathub {id: App}. Usa una cache en disco mientras el AppStream no cambie (evita releer el XML y ~10 000 consultas de iconos)."""
+    d = appstream_dir()
+    if not d:
+        return {}
+    try:
+        st = os.stat(os.path.join(d, "appstream.xml.gz"))
+    except OSError:
+        return {}
+    key = [d, st.st_mtime_ns, st.st_size]
+    cf = _cache_file()
+    try:
+        with open(cf, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if data.get("key") == key:
+            apps = {}
+            for r in data["apps"]:
+                a = App()
+                a.id, a.name, a.summary, cats, a.icon, a.verified, a.license, a.version, a.desc = r
+                a.cats = set(cats)
+                apps[a.id] = a
+            if apps:
+                return apps
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    apps = _parse_catalog(d)
+    if apps:
+        try:
+            os.makedirs(os.path.dirname(cf), exist_ok=True)
+            rows = [[a.id, a.name, a.summary, sorted(a.cats), a.icon, a.verified, a.license, a.version, a.desc] for a in apps.values()]
+            tmp = cf + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump({"key": key, "apps": rows}, fh)
+            os.replace(tmp, cf)
+        except OSError:
+            pass
     return apps
 
 
