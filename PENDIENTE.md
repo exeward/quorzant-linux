@@ -1,23 +1,36 @@
-# PENDIENTE (cierre del 2026-12-05)
+# PENDIENTE: fuente de verdad (actualizado 2026-12-10)
 
-## Hecho
-- Rama `v1-tienda-gaming` con tienda Flathub real, Modo juego, paquetes gaming (mangohud, gamescope, steam-devices) y servicios sobrantes deshabilitados.
-- CI construye y publica `ghcr.io/exeward/quorzant-linux:v1-tienda-gaming` (build verde, run 47537923527). No toca `main` ni `latest`.
-- En la VM `Pulsar-prueba`: `bootc switch` terminado (48 capas, 1,24 GiB en 43 min). Imagen **en cola para el próximo arranque** (digest sha256:5a1df8363b704a4b1889df180e59c301ce20d9c4abe1f910badce9b737bfaa15). **Todavía no se reinició** ni se verificó que arranque.
-- Con `d.sh` se habían re-habilitado los 6 servicios en la imagen vieja antes del switch (las medidas "con d.sh" y "imagen nueva" van separadas en REPORTE.md).
+Rama `v1-tienda-gaming`. No tocar `main`, `latest` ni la PC real. Commits chicos con `[skip ci]`; build solo cuando el usuario lo pida; sin ISO sin OK. Capturas solo de la ventana de la VM.
 
-## Falta (en orden)
-1. Encender la VM (elige la imagen nueva sola), iniciar sesión, `sudo bootc status`: debe mostrar `v1-tienda-gaming` como Booted y `latest` como Rollback.
-2. Verificar: `rpm -q mangohud gamescope steam-devices gamemode`, servicios deshabilitados, regla polkit, `quorzant-gamemode on/off`.
-3. Medir con `sh docs/gaming/medir.sh` (2 min tras iniciar sesión), reiniciar y comparar arranque.
-4. Probar tienda con clics (ficha, instalar, abrir, desinstalar), escalas 100/125/150 %, y `sudo bootc rollback`.
-5. Completar columnas "Después" de REPORTE.md y decidir si está lista para tu PC (hoy: NO, falta todo lo anterior).
+## Estado
+- Imagen publicada `:v1-tienda-gaming` (digest `5a1df836…`) es ANTERIOR a todo lo de iconos, barra, Ajustes, Tienda y Alt+Tab. La VM corre esos cambios desde el árbol de desarrollo (`~/.local/share/qz`).
+- Último commit publicado en GitHub: `fd6bcb2`. El de esta sesión es solo local (sin push).
 
-## Primer comando para mañana
-Encender la VM:
-`& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm Pulsar-prueba`
-y dentro: `sudo bootc status`
+## Hecho y probado en la VM
+- Iconos del set (dock, 13 secciones de Ajustes, isla), logo púlsar, dock de 5 apps, barra con app activa y píldora CPU/RAM/VOL.
+- Escala 100/125/150 % desde Ajustes (a 1920x1080; recentra y ajusta la ventana).
+- Tienda: caché de catálogo. Tiempo hasta lista visible: 3,42 s sin caché, 1,99 s con caché (arranque Python/GTK ~1,7 s; construir lista ~0,1 s; máx. 60 elementos por vista, no hace falta carga perezosa). Medir: `QZ_TIMING=1 quorzant-store`.
+- Opacidad: `gtk4.css` define `window_bg_color` con alfa 0,84 y ganaba al CSS de las apps; `opaque` de Hyprland no cambia el alfa del cliente. Apps Quorzant usan prioridad USER+1.
+- Alt+Tab: cierra al soltar Alt (faltaba el atajo `ALT + ALT_L`), con Esc y a los 8 s.
 
-## Notas
-- Snapshots de la VM intactos: `recien-instalada`, `antes-etapa1-diseno`, `antes-v1-tienda-gaming`.
-- Este commit usa `[skip ci]` para no reconstruir la imagen durante las pruebas.
+## Sin probar
+- Alt+Tab: cierre por clic fuera, por pérdida de foco y clic en una tarjeta.
+- Núcleo de la isla: conserva la animación de giro (solo cuando suena música), pero son anillos concéntricos: **el giro no se ve**. Si se quiere visible, el icono necesita una marca asimétrica.
+- Tienda con clics: ficha, instalar, abrir, desinstalar, actualizar. Escala 200 %.
+- `sudo bootc rollback`; segundo reinicio con medidas; juego real, MangoHud/Gamescope, hardware real, Secure Boot.
+
+## Falta, en orden
+1. Revisar visual final y, con OK del usuario: push y un build único.
+2. En la VM: `bootc upgrade`, repetir pruebas sobre la imagen (sin el árbol de desarrollo: borrar `~/.local/share/qz`, `~/.local/bin/quorzant-*`, `~/.config/hypr/hyprland.lua` y copiar el de `/usr/share/quorzant/hypr/`).
+3. Tienda con clics y rollback.
+4. Hardware real en disco de prueba. Hoy NO está lista para la PC principal.
+
+## Hardware real (ver INFORME-HARDWARE.md)
+Hecho (local, sin build): la ISO usa `v1-tienda-gaming` (la etiqueta sale de `disk_config/iso.toml` y el CI la lee); `%pre` que por defecto usa solo espacio libre y pide nombrar el disco y confirmar dos veces para borrarlo; servicio `quorzant-grub-windows` (entrada de Windows en `custom.cfg`); actualización de Flatpak a los 20 min con prioridad mínima.
+Probado: `%pre` y script de GRUB con discos simulados; el sistema instalado arranca con Secure Boot activado (clon `Quorzant-SB-prueba`, `mokutil`: enabled).
+SIN PROBAR (necesita ISO): el `%pre` dentro de Anaconda (tty6), que autopart reutilice la ESP de Windows, datos NTFS intactos, menú con ambos sistemas, arranque de la ISO con Secure Boot, unidades nuevas en una imagen construida.
+Límite: dentro de la pantalla "Destino de la instalación" de Anaconda el usuario todavía puede borrar particiones a mano; eso no se controla desde el kickstart.
+Siguiente, con OK del usuario: push + build de imagen, build de ISO, VM con disco NTFS de prueba. La imagen publicada hoy NO tiene estos cambios.
+
+## Pruebas en la VM (lazo de desarrollo)
+Servidor local en 127.0.0.1:8090 con `qz.tgz`; en la VM `sh ~/c.sh` recarga. Los archivos temporales del host se borran entre sesiones: hay que recrearlos. `hyprctl dispatch` y los cambios de monitor van en sintaxis Lua (`hl.dsp...`, `user.lua` + `hyprctl reload`).

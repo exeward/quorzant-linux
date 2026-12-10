@@ -5,8 +5,69 @@ keyboard --vckeymap=latam --xlayouts='latam'
 timezone America/Argentina/Buenos_Aires
 network --hostname=quorzant
 
+# El reparto del disco lo escribe el %pre de abajo
+%include /tmp/quorzant-part.ks
+
+%pre
+#!/bin/bash
+# Quorzant: por defecto SOLO se usa el espacio libre. Borrar un disco entero exige nombrarlo y confirmarlo dos veces.
+OUT="${QZ_OUT:-/tmp/quorzant-part.ks}"
+free_only() {
+    cat > "$OUT" <<'KS'
+clearpart --none
+autopart --type=plain --fstype=ext4 --nohome
+KS
+}
+free_only   # ante cualquier error o cancelacion queda la opcion segura
+
+if [ -z "$QZ_NOTTY" ]; then exec < /dev/tty6 > /dev/tty6 2>&1 || exit 0; chvt 6; fi
+
+disks=$(lsblk -dpno NAME,TYPE,RM | awk '$2=="disk" && $3=="0"{print $1}')
+echo
+echo "================ QUORZANT LINUX: DISCOS ================"
+for d in $disks; do
+    echo; echo "$d  $(lsblk -dno SIZE,MODEL "$d")"
+    lsblk -rpno NAME,SIZE,FSTYPE "$d" | tail -n +2 | sed 's/^/    /'
+    if lsblk -rno FSTYPE "$d" | grep -qiE 'ntfs|bitlocker'; then
+        echo "    >>> ATENCION: ESTE DISCO TIENE WINDOWS O DATOS DE WINDOWS <<<"
+    fi
+done
+echo
+echo "Antes de seguir: copia de seguridad, clave de BitLocker a mano e inicio rapido de Windows apagado."
+echo
+echo "ENTER  = instalar SOLO en el espacio libre (recomendado; no borra nada)"
+echo "BORRAR = borrar un disco ENTERO"
+printf '> '; read -r answer || answer=
+if [ "$answer" = "BORRAR" ]; then
+    printf 'Disco a borrar (ejemplo /dev/sda): '; read -r disk || disk=
+    if echo "$disks" | grep -qxF "$disk"; then
+        echo; echo "SE PERDERAN TODOS LOS DATOS DE $disk ($(lsblk -dno SIZE,MODEL "$disk")), INCLUIDO WINDOWS SI ESTA AHI."
+        printf 'Confirmacion 1 de 2. Escribi: BORRAR %s\n> ' "$disk"; read -r c1 || c1=
+        printf 'Confirmacion 2 de 2. Escribi: PERDER DATOS DE %s\n> ' "$disk"; read -r c2 || c2=
+        if [ "$c1" = "BORRAR $disk" ] && [ "$c2" = "PERDER DATOS DE $disk" ]; then
+            name=${disk#/dev/}
+            cat > "$OUT" <<KS
+ignoredisk --only-use=$name
+clearpart --all --drives=$name --initlabel
+autopart --type=plain --fstype=ext4 --nohome
+KS
+            echo "Se borrara $disk."
+        else
+            echo "La confirmacion no coincide: NO se borra nada."
+        fi
+    else
+        echo "Ese disco no esta en la lista: NO se borra nada."
+    fi
+fi
+echo; echo "No cambies el reparto en la pantalla 'Destino de la instalacion' salvo que sepas lo que haces."
+printf 'ENTER para continuar... '; read -r _ || true
+[ -z "$QZ_NOTTY" ] && chvt 1
+exit 0
+%end
+
 %post
-bootc switch --mutate-in-place --transport registry ghcr.io/exeward/quorzant-linux:latest
+# La etiqueta sale de aqui: el workflow build-disk.yml construye la ISO desde la misma
+bootc switch --mutate-in-place --transport registry ghcr.io/exeward/quorzant-linux:v1-tienda-gaming
 %end
 """
 

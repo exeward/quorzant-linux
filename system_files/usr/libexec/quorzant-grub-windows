@@ -1,0 +1,53 @@
+#!/bin/sh
+# Quorzant: las imagenes atomicas usan un GRUB fijo que no ejecuta os-prober. Si en alguna particion EFI esta el
+# arranque de Windows, escribe una entrada en /boot/grub2/custom.cfg (el GRUB fijo lo carga). No toca Windows:
+# las particiones EFI ajenas se montan en solo lectura. Variables QZ_* solo para pruebas.
+GRUBDIR="${QZ_GRUBDIR:-/boot/grub2}"
+CFG="$GRUBDIR/custom.cfg"
+MARK="# quorzant-windows (generado automaticamente; no editar)"
+WIN=EFI/Microsoft/Boot/bootmgfw.efi
+
+found=
+for d in ${QZ_ESPDIRS:-/boot/efi}; do [ -f "$d/$WIN" ] && found=1; done
+if [ -z "$found" ] && [ -z "$QZ_ESPDIRS" ]; then
+    tmp=$(mktemp -d) || exit 0
+    for p in $(lsblk -rpno NAME,PARTTYPE | awk 'tolower($2)=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"{print $1}'); do
+        mount -o ro "$p" "$tmp" 2>/dev/null || continue
+        [ -f "$tmp/$WIN" ] && found=1
+        umount "$tmp"
+    done
+    rmdir "$tmp"
+fi
+
+# nunca pisar un custom.cfg que no sea nuestro
+if [ -e "$CFG" ] && ! grep -qF "$MARK" "$CFG"; then
+    echo "$CFG ya existe y no es de Quorzant: no se modifica"; exit 0
+fi
+
+want=
+[ -n "$found" ] && want="$MARK
+set timeout_style=menu
+set timeout=8
+menuentry 'Windows' --class windows --class os {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --file --set=root /$WIN
+    chainloader /$WIN
+}"
+
+[ "$want" = "$(cat "$CFG" 2>/dev/null)" ] && exit 0
+
+ro=
+if [ -z "$QZ_GRUBDIR" ] && findmnt -no OPTIONS /boot | grep -qw ro; then
+    mount -o remount,rw /boot || exit 1
+    ro=1
+fi
+rc=0
+if [ -n "$want" ]; then
+    printf '%s\n' "$want" > "$CFG.tmp" && mv -f "$CFG.tmp" "$CFG" || rc=1
+else
+    rm -f "$CFG" || rc=1
+fi
+[ -n "$ro" ] && mount -o remount,ro /boot
+exit $rc

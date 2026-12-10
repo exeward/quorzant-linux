@@ -291,6 +291,8 @@ bind("ALT + F4",                function() return hl.dsp.window.close() end)
 bind(mod .. " + Q",             function() return hl.dsp.window.close() end)
 bind("ALT + TAB",               run("/usr/libexec/quorzant-switch next"))
 bind("ALT_L",                   run("/usr/libexec/quorzant-switch commit"), { release = true })
+-- al soltar Alt el modificador ALT todavia cuenta: sin esta variante el selector quedaba abierto
+bind("ALT + ALT_L",             run("/usr/libexec/quorzant-switch commit"), { release = true, transparent = true })
 bind("F11",                     function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
 bind(mod .. " + F",             function() return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }) end)
 bind(mod .. " + SHIFT + F",     function() return hl.dsp.window.float({ action = "toggle" }) end)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Quorzant: agrega Windows al menu de arranque si esta instalado
+RequiresMountsFor=/boot /boot/efi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/quorzant-grub-windows
+
+[Install]
+WantedBy=multi-user.target

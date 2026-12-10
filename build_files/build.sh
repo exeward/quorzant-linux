@@ -113,12 +113,13 @@ fc-cache -f
 echo 'LANG=es_AR.UTF-8' > /etc/locale.conf
 # Hostname por defecto: NO se puede escribir /etc/hostname en el build (podman lo monta
 # propio y la escritura se pierde). Un servicio lo fija al arrancar solo si esta vacio.
-chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-gamemode /usr/libexec/quorzant-recent /usr/libexec/quorzant-net /usr/libexec/quorzant-osd /usr/libexec/quorzant-island /usr/libexec/quorzant-switch /usr/libexec/quorzant-controlcenter /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-lock /usr/libexec/quorzant-lockconf /usr/libexec/quorzant-lockstatus /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks /usr/bin/quorzant-store
+chmod 0755 /usr/libexec/quorzant-hostname /usr/libexec/quorzant-win /usr/libexec/quorzant-terminal /usr/libexec/quorzant-startmenu /usr/libexec/quorzant-gamemode /usr/libexec/quorzant-recent /usr/libexec/quorzant-net /usr/libexec/quorzant-osd /usr/libexec/quorzant-island /usr/libexec/quorzant-switch /usr/libexec/quorzant-controlcenter /usr/libexec/quorzant-apply-theme /usr/libexec/quorzant-lock /usr/libexec/quorzant-lockconf /usr/libexec/quorzant-lockstatus /usr/libexec/quorzant-stat /usr/libexec/quorzant-shield /usr/libexec/quorzant-rofi-config /usr/libexec/quorzant-rofi-power /usr/bin/quorzant-control /usr/bin/quorzant-settings /usr/bin/quorzant-tasks /usr/bin/quorzant-store /usr/libexec/quorzant-grub-windows
 systemctl enable quorzant-hostname.service
 # El asistente de primer inicio (plasma-setup) reescribe /etc/locale.conf (en la prueba v0.1
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
 chmod 0755 /usr/libexec/quorzant-locale-guard
 systemctl enable quorzant-locale.path
+systemctl enable quorzant-grub-windows.service
 mkdir -p /etc/xdg
 printf '[Formats]\nLANG=es_AR.UTF-8\n\n[Translations]\nLANGUAGE=es_AR:es\n' > /etc/xdg/plasma-localerc
 echo 'KEYMAP=la-latin1' > /etc/vconsole.conf

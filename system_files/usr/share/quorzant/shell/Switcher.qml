@@ -12,6 +12,19 @@ Scope {
     property int current: 0
     property var wins: []
 
+    property var pending: null
+
+    function cancel() { shown = false; safety.stop() }
+    function commit() {
+        if (!shown) return
+        pending = wins[current]
+        cancel()
+        raise.restart()  // activar despues de soltar el foco de la capa
+    }
+
+    Timer { id: safety; interval: 8000; onTriggered: root.cancel() }
+    Timer { id: raise; interval: 60; onTriggered: { if (root.pending) root.pending.activate(); root.pending = null } }
+
     function snapshot() {
         const l = ToplevelManager.toplevels.values
         const out = []
@@ -31,13 +44,10 @@ Scope {
                 root.shown = true
             }
             root.current = (root.current + 1) % root.wins.length
+            safety.restart()
         }
-        function commit(): void {
-            if (!root.shown) return
-            root.shown = false
-            const w = root.wins[root.current]
-            if (w) w.activate()
-        }
+        function commit(): void { root.commit() }
+        function cancel(): void { root.cancel() }
     }
 
     readonly property string iconDir: "file:///usr/share/icons/Quorzant/scalable/apps/"
@@ -61,7 +71,29 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "qz-switcher"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        // Mientras se muestra, la capa toma el teclado: asi ve Esc y la suelta de Alt aunque falle el atajo
+        WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        MouseArea { anchors.fill: parent; onClicked: root.cancel() }
+
+        Item {
+            anchors.fill: parent
+            focus: true
+            property bool hadFocus: false
+            readonly property bool winActive: Window.active
+            onWinActiveChanged: {
+                if (winActive) hadFocus = true
+                else if (hadFocus && root.shown) root.cancel()
+                if (!root.shown) hadFocus = false
+            }
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) { root.cancel(); event.accepted = true }
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { root.commit(); event.accepted = true }
+            }
+            Keys.onReleased: event => {
+                if (event.key === Qt.Key_Alt || event.key === Qt.Key_Meta) { root.commit(); event.accepted = true }
+            }
+        }
 
         Rectangle {
             id: panel
@@ -88,6 +120,7 @@ Scope {
                         border.width: sel ? 2 : 0
                         border.color: "#9d6bff"
                         Behavior on color { ColorAnimation { duration: 120 } }
+                        MouseArea { anchors.fill: parent; onClicked: { root.current = index; root.commit() } }
 
                         Rectangle {
                             x: 12; y: 12; width: parent.width - 24; height: 96; radius: 10

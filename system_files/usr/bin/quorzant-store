@@ -28,6 +28,19 @@ gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
+
+def mark(label):
+    """Segundos desde que arranco el proceso; solo con QZ_TIMING=1."""
+    if not os.environ.get("QZ_TIMING"):
+        return
+    import time
+    with open("/proc/self/stat") as fh:
+        start = int(fh.read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")
+    print("%6.2fs %s" % (time.clock_gettime(time.CLOCK_BOOTTIME) - start, label), file=sys.stderr, flush=True)
+
+
+mark("python + GTK importados")
+
 FLATHUB_URL = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 APPSTREAM_DIRS = [
     os.path.expanduser("~/.local/share/flatpak/appstream/flathub/x86_64/active"),
@@ -380,14 +393,28 @@ class Store(Adw.Application):
         self.status = lbl("", "dim")
 
     def do_activate(self):
+        mark("activate")
         win = self.props.active_window or self.build()
+        mark("ventana construida")
         win.present()
+        mark("present")
+        if os.environ.get("QZ_TIMING"):
+            self._painted = 0
+            win.get_frame_clock().connect("after-paint", self._after_paint)
+
+    def _after_paint(self, _clock):
+        if self._painted == 0:
+            mark("primer cuadro pintado (sin lista)")
+            self._painted = 1
+        elif self._painted == 2:
+            mark("primer cuadro pintado CON lista")
+            self._painted = 3
 
     def build(self):
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
         side = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, width_request=190)
         side.add_css_class("side")
@@ -400,7 +427,7 @@ class Store(Adw.Application):
             chip.set_hexpand(False)
             cp = Gtk.CssProvider()
             cp.load_from_data((".c_%s { background: %s; border-radius: 8px; }" % (key, color)).encode())
-            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), cp, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
             gl = Gtk.Label(label=glyph)
             gl.add_css_class("lucide")
             gl.set_hexpand(True)
@@ -455,6 +482,7 @@ class Store(Adw.Application):
         self.set_notice("Cargando catálogo…", None)
 
     def state_loaded(self, fh, cat, inst, first):
+        mark("catalogo e instaladas leidos (hilo)")
         self.flathub, self.catalog, self.installed = fh, cat, inst
         if not fh:
             self.set_notice("Flathub no está activado en este equipo.", ("Activar Flathub", self.enable_flathub))
@@ -466,6 +494,9 @@ class Store(Adw.Application):
             self.side.select_row(self.rows[0])
             self.cur = "inicio"
         self.show(self.cur)  # siempre: el catalogo acaba de llegar y la vista puede haberse dibujado vacia
+        mark("lista construida")
+        if os.environ.get("QZ_TIMING"):
+            self._painted = 2
         return False
 
     def set_notice(self, text, action):

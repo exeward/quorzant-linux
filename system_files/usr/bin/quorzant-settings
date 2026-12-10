@@ -353,7 +353,7 @@ class Settings(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         prov = Gtk.CssProvider()
         prov.load_from_data(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
         # (clave, titulo, icono, color del icono, constructor, palabras clave)
         self.glyph = {"sistema":"","personalizacion":"","pantalla":"","sonido":"","teclado":"","red":"","barra":"","ventanas":"","privacidad":"","apps":"","cuentas":"","gaming":"","seguridad":""}
@@ -412,7 +412,7 @@ class Settings(Adw.Application):
             prov2.load_from_data(("box.chip%s { background: %s; border-radius: 8px; }" % ("." + key, color)).encode())
             chip.add_css_class(key)
             chip.set_hexpand(False)
-            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov2, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov2, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
             gl = Gtk.Label(label=self.glyph.get(key, ""))
             gl.add_css_class("lucide")
             gl.set_hexpand(True)
