@@ -87,8 +87,7 @@ jobs:
       # Es solo el paquete image-builder: se arma el mismo sobre Fedora 45.
       - name: Constructor sobre Fedora 45
         run: |
-          printf '%s
-' 'FROM registry.fedoraproject.org/fedora:45' \
+          printf '%s\n' 'FROM registry.fedoraproject.org/fedora:45' \
             'RUN dnf install -y image-builder && ln -sf /usr/bin/image-builder /usr/bin/bootc-image-builder' \
             'ENTRYPOINT ["/usr/bin/bootc-image-builder"]' 'VOLUME /output' 'WORKDIR /output' 'VOLUME /store' 'VOLUME /rpmmd' 'VOLUME /var/lib/containers/storage' > Containerfile.bib
           sudo podman build -t localhost/bib-fedora -f Containerfile.bib .
