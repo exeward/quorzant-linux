@@ -83,24 +83,28 @@ jobs:
           echo "DEFAULT_TAG=${TAG}" >> "${GITHUB_ENV}"
           echo "ISO construida desde la etiqueta: ${TAG}" >> "${GITHUB_STEP_SUMMARY}"
 
+      # El constructor oficial corre sobre CentOS Stream y su rpm no lee los paquetes de Fedora 45.
+      # Es solo el paquete image-builder: se arma el mismo sobre Fedora 45.
+      - name: Constructor sobre Fedora 45
+        run: |
+          printf '%s
+' 'FROM registry.fedoraproject.org/fedora:45' \
+            'RUN dnf install -y image-builder && ln -sf /usr/bin/image-builder /usr/bin/bootc-image-builder' \
+            'ENTRYPOINT ["/usr/bin/bootc-image-builder"]' 'VOLUME /output' 'WORKDIR /output' 'VOLUME /store' 'VOLUME /rpmmd' 'VOLUME /var/lib/containers/storage' > Containerfile.bib
+          sudo podman build -t localhost/bib-fedora -f Containerfile.bib .
+
       - name: Build disk images
         id: build
-        uses: osbuild/bootc-image-builder-action@8661cd3832544ad68c12dcde8681b13ab0f56a8d # main
-        with:
-          builder-image: ${{ env.BIB_IMAGE }}
-          config-file: ${{ matrix.disk-type == 'anaconda-iso' && './disk_config/iso.toml' || './disk_config/disk.toml' }}
-          image: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
-          chown: ${{ env.USER_UID }}:${{ env.USER_GID }}
-          types: ${{ matrix.disk-type }}
-          additional-args: --use-librepo=True --rootfs ext4
-
-      - name: Diagnostico - paquete que rpm no pudo leer
-        if: failure()
         run: |
-          sudo podman run --rm --privileged --security-opt label=type:unconfined_t             -v /var/lib/containers/storage:/var/lib/containers/storage -v ./disk_config/iso.toml:/config.toml:ro             --entrypoint bootc-image-builder ${BIB_IMAGE} manifest --type anaconda-iso --rootfs ext4 --use-librepo=True             ${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG} > manifest.json 2>/dev/null || true
-          ls -l manifest.json
-          jq -r '.sources | to_entries[] | .value.items | to_entries[] | select(.key|startswith("sha256:ca45de83")) | .value' manifest.json
-          jq -r '[.sources["org.osbuild.librepo"].options.mirrors // {} | to_entries[] | .value.url] | .[]' manifest.json | head -20
+          IMG="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          sudo podman pull "$IMG"
+          mkdir -p output
+          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
+            -v /var/lib/containers/storage:/var/lib/containers/storage -v ./output:/output \
+            -v ./disk_config/iso.toml:/config.toml:ro localhost/bib-fedora \
+            --type ${{ matrix.disk-type }} --use-librepo=True --rootfs ext4 --chown "${USER_UID}:${USER_GID}" "$IMG"
+          echo "output-directory=./output" >> "$GITHUB_OUTPUT"
+
 
       - name: Upload disk images and Checksum to Job Artifacts
         if: inputs.upload-to-s3 != true && github.event_name != 'pull_request'
