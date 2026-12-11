@@ -42,7 +42,8 @@ Probado después, en la instalación nueva (arreglo aplicado a mano en la VM): e
 ISO con Secure Boot (VM nueva `Quorzant-ISO-SB`): llega al menú de discos, `SecureBoot enabled`. Con 4 GB de RAM se quedó en "Switch Root"; con 8 GB siguió (causa sin confirmar).
 
 Abierto:
-- Aviso rojo al entrar: "Hyprland was started without start-hyprland" (`quorzant-hyprland.desktop`).
+- Aviso rojo "started without start-hyprland": corregido (`start-hyprland -- -c …`), probado en la VM con una sesión de prueba igual. Falta en una imagen nueva.
+- La pantalla de inicio de sesión muestra el fondo de engranajes de Plasma, no el de Quorzant (causa sin investigar).
 - La Tienda bajaba el catálogo con `--user` y Flathub está como sistema: corregido en el código, sin probar el botón.
 
 SIN PROBAR: que la entrada Windows arranque un Windows real (el cargador de la VM era falso y volvió al menú), instalación completa con Secure Boot, la opción BORRAR dentro de Anaconda.
