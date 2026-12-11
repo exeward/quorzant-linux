@@ -3,8 +3,8 @@
 Rama `v1-tienda-gaming`. No tocar `main`, `latest` ni la PC real. Commits chicos con `[skip ci]`; build solo cuando el usuario lo pida; sin ISO sin OK. Capturas solo de la ventana de la VM.
 
 ## Estado
-- Imagen publicada `:v1-tienda-gaming` (digest `5a1df836…`) es ANTERIOR a todo lo de iconos, barra, Ajustes, Tienda y Alt+Tab. La VM corre esos cambios desde el árbol de desarrollo (`~/.local/share/qz`).
-- Último commit publicado en GitHub: `fd6bcb2`. El de esta sesión es solo local (sin push).
+- La imagen `:v1-tienda-gaming` publicada el 2026-12-10 incluye iconos, barra, Ajustes, Tienda y Alt+Tab. La VM `Pulsar-prueba` todavía corre esos cambios desde el árbol de desarrollo (`~/.local/share/qz`).
+- 2026-12-10: imagen nueva construida y publicada, e ISO generada y probada en VM (ver "Hardware real").
 
 ## Hecho y probado en la VM
 - Iconos del set (dock, 13 secciones de Ajustes, isla), logo púlsar, dock de 5 apps, barra con app activa y píldora CPU/RAM/VOL.
@@ -28,9 +28,18 @@ Rama `v1-tienda-gaming`. No tocar `main`, `latest` ni la PC real. Commits chicos
 ## Hardware real (ver INFORME-HARDWARE.md)
 Hecho (local, sin build): la ISO usa `v1-tienda-gaming` (la etiqueta sale de `disk_config/iso.toml` y el CI la lee); `%pre` que por defecto usa solo espacio libre y pide nombrar el disco y confirmar dos veces para borrarlo; servicio `quorzant-grub-windows` (entrada de Windows en `custom.cfg`); actualización de Flatpak a los 20 min con prioridad mínima.
 Probado: `%pre` y script de GRUB con discos simulados; el sistema instalado arranca con Secure Boot activado (clon `Quorzant-SB-prueba`, `mokutil`: enabled).
-SIN PROBAR (necesita ISO): el `%pre` dentro de Anaconda (tty6), que autopart reutilice la ESP de Windows, datos NTFS intactos, menú con ambos sistemas, arranque de la ISO con Secure Boot, unidades nuevas en una imagen construida.
+Probado el 2026-12-10 con la ISO del run 48577252852 (VM `Quorzant-ISO-prueba`, disco con ESP de 300 MB, MSR y NTFS de prueba):
+- `%pre` detecta Windows; ENTER instala solo en espacio libre y reutiliza la ESP.
+- Las 3 particiones de Windows quedan con el mismo inicio y tamaño, y las huellas sha256 de los archivos de prueba son idénticas.
+- GRUB muestra Quorzant y Windows (desde el segundo arranque).
+
+Encontrado:
+- En el primer arranque aparece el asistente de Plasma ("Empezar la configuración") aunque Anaconda ya creó el usuario. Falta desactivarlo.
+- La lista de discos del `%pre` incluye `zram0` (solo estético).
+- Anaconda avisa que la ESP es menor de 500 MiB; deja instalar.
+
+SIN PROBAR: que la entrada Windows arranque un Windows real (el cargador de la VM era falso y volvió al menú), la ISO con Secure Boot, la opción BORRAR dentro de Anaconda, entrar a Hyprland en la instalación nueva.
 Límite: dentro de la pantalla "Destino de la instalación" de Anaconda el usuario todavía puede borrar particiones a mano; eso no se controla desde el kickstart.
-Siguiente, con OK del usuario: push + build de imagen, build de ISO, VM con disco NTFS de prueba. La imagen publicada hoy NO tiene estos cambios.
 
 ## Pruebas en la VM (lazo de desarrollo)
 Servidor local en 127.0.0.1:8090 con `qz.tgz`; en la VM `sh ~/c.sh` recarga. Los archivos temporales del host se borran entre sesiones: hay que recrearlos. `hyprctl dispatch` y los cambios de monitor van en sintaxis Lua (`hl.dsp...`, `user.lua` + `hyprctl reload`).
