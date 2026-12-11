@@ -119,6 +119,9 @@ systemctl enable quorzant-hostname.service
 # dejo es_ES): este guard lo vuelve a es_AR UNA sola vez, justo despues del asistente.
 chmod 0755 /usr/libexec/quorzant-locale-guard
 systemctl enable quorzant-locale.path
+# El instalador ya crea el usuario: el asistente de KDE (plasma-setup, viene en la imagen base)
+# solo se interponia en el primer arranque.
+systemctl mask plasma-setup.service
 systemctl enable quorzant-grub-windows.service
 mkdir -p /etc/xdg
 printf '[Formats]\nLANG=es_AR.UTF-8\n\n[Translations]\nLANGUAGE=es_AR:es\n' > /etc/xdg/plasma-localerc

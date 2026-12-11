@@ -34,12 +34,30 @@ Probado el 2026-12-10 con la ISO del run 48577252852 (VM `Quorzant-ISO-prueba`, 
 - GRUB muestra Quorzant y Windows (desde el segundo arranque).
 
 Encontrado:
-- En el primer arranque aparece el asistente de Plasma ("Empezar la configuración") aunque Anaconda ya creó el usuario. Falta desactivarlo.
+- Asistente de Plasma en el primer arranque (`plasma-setup.service`, de la imagen base): anulado en `build.sh`; sesión Quorzant preseleccionada. Falta una imagen nueva para verlo de fábrica.
 - La lista de discos del `%pre` incluye `zram0` (solo estético).
 - Anaconda avisa que la ESP es menor de 500 MiB; deja instalar.
 
-SIN PROBAR: que la entrada Windows arranque un Windows real (el cargador de la VM era falso y volvió al menú), la ISO con Secure Boot, la opción BORRAR dentro de Anaconda, entrar a Hyprland en la instalación nueva.
+Probado después, en la instalación nueva (arreglo aplicado a mano en la VM): entra sin asistente a Hyprland con isla, barra y dock; arranque 44 s en VM; tras iniciar sesión, Hyprland y la isla/dock arrancan en ~1 s. La Tienda abre y con catálogo lista apps (bajarlo tardó 4 min en la VM).
+ISO con Secure Boot (VM nueva `Quorzant-ISO-SB`): llega al menú de discos, `SecureBoot enabled`. Con 4 GB de RAM se quedó en "Switch Root"; con 8 GB siguió (causa sin confirmar).
+
+Abierto:
+- Aviso rojo al entrar: "Hyprland was started without start-hyprland" (`quorzant-hyprland.desktop`).
+- La Tienda bajaba el catálogo con `--user` y Flathub está como sistema: corregido en el código, sin probar el botón.
+
+SIN PROBAR: que la entrada Windows arranque un Windows real (el cargador de la VM era falso y volvió al menú), instalación completa con Secure Boot, la opción BORRAR dentro de Anaconda.
 Límite: dentro de la pantalla "Destino de la instalación" de Anaconda el usuario todavía puede borrar particiones a mano; eso no se controla desde el kickstart.
 
 ## Pruebas en la VM (lazo de desarrollo)
 Servidor local en 127.0.0.1:8090 con `qz.tgz`; en la VM `sh ~/c.sh` recarga. Los archivos temporales del host se borran entre sesiones: hay que recrearlos. `hyprctl dispatch` y los cambios de monitor van en sintaxis Lua (`hl.dsp...`, `user.lua` + `hyprctl reload`).
+
+## Antes de instalar en el PC real
+
+- [ ] Copia de seguridad de tus archivos en un disco externo, y comprobar que abren.
+- [ ] Pendrive de recuperación de Windows ("Crear una unidad de recuperación").
+- [ ] Clave de recuperación de BitLocker anotada fuera de la PC. Ver si está activo: `manage-bde -status` (como administrador).
+- [ ] Inicio rápido de Windows apagado: Panel de control > Opciones de energía > Elegir el comportamiento de los botones de encendido.
+- [ ] Espacio **sin asignar** (60 GB o más): Administración de discos > Reducir volumen. No crear partición ni formatear.
+- [ ] Pendrive aparte para Quorzant, grabado en modo DD (Rufus) o con Fedora Media Writer.
+- [ ] En el instalador: ENTER (solo espacio libre). No tocar particiones en "Destino de la instalación".
+- [ ] Elegir Windows si GRUB todavía no lo muestra (aparece desde el segundo arranque): tecla de menú de arranque de la placa al encender (suele ser F8, F11 o F12) > "Windows Boot Manager".

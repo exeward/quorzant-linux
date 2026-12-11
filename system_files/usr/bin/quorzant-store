@@ -526,7 +526,7 @@ class Store(Adw.Application):
 
     def fetch_catalog(self):
         self.set_notice("Descargando catálogo de Flathub…", None)
-        self.run_async(["flatpak", "update", "--appstream", "--user", "-y", "--noninteractive", "flathub"],
+        self.run_async(["flatpak", "update", "--appstream", remote_scope(), "-y", "--noninteractive", "flathub"],
                        lambda ok, err: self.reload_state() if ok else self.set_notice(err, ("Reintentar", self.fetch_catalog)))
 
     def run_async(self, cmd, done, progress=None):
